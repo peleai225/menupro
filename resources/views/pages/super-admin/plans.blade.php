@@ -66,6 +66,9 @@
                     @endif
                     {{ number_format($plan->price, 0, ',', ' ') }} <span class="text-lg font-normal" style="color:var(--sa-muted-fg);">F/mois</span>
                 </p>
+                @if((int) $plan->setup_fee > 0)
+                    <p class="text-sm mb-1" style="color:var(--sa-muted-fg);">+ {{ number_format($plan->setup_fee, 0, ',', ' ') }} F d'installation (une fois)</p>
+                @endif
                 @if($plan->weekly_price)
                     <p class="text-sm mb-3" style="color:var(--sa-muted-fg);">ou {{ number_format($plan->weekly_price, 0, ',', ' ') }} F/semaine</p>
                 @endif

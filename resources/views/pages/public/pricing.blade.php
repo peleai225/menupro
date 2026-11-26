@@ -178,6 +178,10 @@
                                     <p class="mt-1 font-semibold">ou {{ $fmt($standWeekly) }} F / semaine</p>
                                 @endif
                             @endif
+                            @if((int) $planModel->setup_fee > 0)
+                                {{-- Offre « Digitalisation clé en main » (frais réglés dans l'admin, plans.setup_fee) --}}
+                                <p class="mt-2 text-[0.9375rem]" data-setup-fee="{{ $slug }}"><span class="font-semibold">+ {{ $fmt($planModel->setup_fee) }} F d'installation clé en main</span> <span class="vt-muted">(une seule fois, au premier paiement)</span></p>
+                            @endif
                         </div>
 
                         @if($isGold)

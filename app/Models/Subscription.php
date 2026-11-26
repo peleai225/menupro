@@ -23,6 +23,7 @@ class Subscription extends Model
         'starts_at',
         'ends_at',
         'amount_paid',
+        'setup_fee_amount', // part « installation » incluse dans amount_paid (hors MRR)
         'payment_reference',
         'payment_method',
         'payment_metadata',
@@ -40,6 +41,7 @@ class Subscription extends Model
         'starts_at' => 'datetime',
         'ends_at' => 'datetime',
         'amount_paid' => 'integer',
+        'setup_fee_amount' => 'integer',
         'payment_metadata' => 'array',
         'paid_at' => 'datetime',
         'reminder_sent_at' => 'datetime',
@@ -153,6 +155,13 @@ class Subscription extends Model
                     && $restaurant->locked_price !== null
                     && (int) $restaurant->current_plan_id !== (int) $this->plan_id) {
                     $restaurantData['locked_price'] = null;
+                }
+
+                // Offre clé en main : l'installation payée avec cet abonnement ne sera plus facturée
+                if ($this->status === SubscriptionStatus::ACTIVE
+                    && (int) $this->setup_fee_amount > 0
+                    && $restaurant->setup_fee_paid_at === null) {
+                    $restaurantData['setup_fee_paid_at'] = $this->paid_at ?? now();
                 }
 
                 if (!in_array($restaurant->status, [RestaurantStatus::SUSPENDED, RestaurantStatus::PENDING], true)) {

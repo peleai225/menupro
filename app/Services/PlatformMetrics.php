@@ -214,7 +214,18 @@ class PlatformMetrics
             ? $this->collectedSubscriptionsBetween($from ?? now()->subYears(100), $to ?? now())
             : $this->collectedSubscriptions();
 
-        return (int) $query->sum('subscriptions.amount_paid');
+        // Hors frais d'installation (offre clé en main) : voir installationRevenue()
+        return (int) $query->sum(DB::raw('subscriptions.amount_paid - COALESCE(subscriptions.setup_fee_amount, 0)'));
+    }
+
+    /** Frais d'installation encaissés (offre clé en main), hors MRR et revenus d'abonnements. */
+    public function installationRevenue(?CarbonInterface $from = null, ?CarbonInterface $to = null): int
+    {
+        $query = $from || $to
+            ? $this->collectedSubscriptionsBetween($from ?? now()->subYears(100), $to ?? now())
+            : $this->collectedSubscriptions();
+
+        return (int) $query->sum('subscriptions.setup_fee_amount');
     }
 
     /**
@@ -238,7 +249,10 @@ class PlatformMetrics
             ? (int) round($start->diffInDays($subscription->ends_at, true))
             : self::MRR_DAYS;
 
-        return $subscription->amount_paid * self::MRR_DAYS / max($days, 1);
+        // Frais d'installation (ponctuels) exclus du MRR
+        $recurring = max(0, (int) $subscription->amount_paid - (int) $subscription->setup_fee_amount);
+
+        return $recurring * self::MRR_DAYS / max($days, 1);
     }
 
     // =========================================================================

@@ -22,6 +22,11 @@
         <input type="number" name="weekly_price" min="1" value="{{ $plan?->weekly_price }}" placeholder="Stand uniquement" class="{{ $inputClass }}" style="{{ $inputStyle }}">
     </div>
     <div>
+        <label class="block text-sm font-medium mb-2" style="color:var(--sa-fg);">Frais d'installation « clé en main » (FCFA)</label>
+        <input type="number" name="setup_fee" min="0" value="{{ $plan?->setup_fee ?? 0 }}" placeholder="0 = aucun" class="{{ $inputClass }}" style="{{ $inputStyle }}">
+        <p class="mt-1 text-xs" style="color:var(--sa-muted-fg);">Payés une seule fois, avec le premier abonnement payé. Jamais facturés aux commerces ayant déjà payé un abonnement. 0 = pas de frais.</p>
+    </div>
+    <div>
         <label class="block text-sm font-medium mb-2" style="color:var(--sa-fg);">Durée (jours) *</label>
         <input type="number" name="duration_days" required min="1" value="{{ $plan?->duration_days ?? 30 }}" class="{{ $inputClass }}" style="{{ $inputStyle }}">
     </div>

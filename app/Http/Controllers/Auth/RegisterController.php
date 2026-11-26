@@ -135,6 +135,8 @@ class RegisterController extends Controller
                         'slug' => $slug,
                         'name' => $rules['names'][$slug] ?? $p->name,
                         'price' => (int) $p->price,
+                        // Offre clé en main : frais d'installation (une fois, au 1er paiement)
+                        'setup_fee' => (int) ($p->setup_fee ?? 0),
                         'weekly_price' => $p->supportsWeeklyBilling() && $offer === 'stand' ? (int) $p->weekly_price : 0,
                         'on_quote' => (bool) $p->is_on_quote,
                         'commission' => \App\Support\VitrineGrid::commission($slug),

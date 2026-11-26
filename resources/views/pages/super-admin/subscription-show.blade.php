@@ -69,6 +69,9 @@
                     <div>
                         <p class="text-sm" style="color:var(--sa-muted-fg);">Montant payé</p>
                         <p class="mt-1 text-xl font-bold text-emerald-600">{{ number_format($subscription->amount_paid, 0, ',', ' ') }} FCFA</p>
+                        @if((int) $subscription->setup_fee_amount > 0)
+                            <p class="text-xs" style="color:var(--sa-muted-fg);">dont {{ number_format($subscription->setup_fee_amount, 0, ',', ' ') }} F d'installation clé en main (hors MRR)</p>
+                        @endif
                     </div>
                     @if($subscription->addons->isNotEmpty())
                         <div>

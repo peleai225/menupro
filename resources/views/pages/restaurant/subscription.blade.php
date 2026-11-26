@@ -55,7 +55,7 @@
             </div>
             <div class="flex-1">
                 <h3 class="font-bold text-amber-900 mb-1">Paiement en attente</h3>
-                <p class="text-sm text-amber-800 mb-3">Votre abonnement <strong>{{ $pendingSubscription->plan->name }}</strong> est en attente de paiement — <strong>{{ number_format($pendingSubscription->amount_paid, 0, ',', ' ') }} FCFA</strong>.</p>
+                <p class="text-sm text-amber-800 mb-3">Votre abonnement <strong>{{ $pendingSubscription->plan->name }}</strong> est en attente de paiement — <strong>{{ number_format($pendingSubscription->amount_paid, 0, ',', ' ') }} FCFA</strong>{{ (int) $pendingSubscription->setup_fee_amount > 0 ? ', dont ' . number_format($pendingSubscription->setup_fee_amount, 0, ',', ' ') . " F d'installation clé en main" : '' }}.</p>
                 <p class="text-xs text-amber-800 mb-3">Si vous avez déjà validé le paiement sur votre téléphone, attendez quelques minutes : l'activation est automatique. Sinon, reprenez le paiement :</p>
                 <form method="POST" action="{{ route('restaurant.subscription.retry', $pendingSubscription) }}" data-payment-form
                       class="flex flex-col sm:flex-row gap-2" x-data="{ loading: false }" @submit="loading = true">
@@ -244,6 +244,10 @@
             <p class="text-xs text-neutral-500 mt-3">Livraison incluse — commission de 12 % uniquement sur les commandes livrées. Aucune commande n'est jamais bloquée.</p>
 
             <div class="mt-4">@include('partials.plan-pack', ['slug' => $standPlan->slug, 'compact' => true])</div>
+            @php $standSetupFee = $restaurant->setupFeeDueFor($standPlan); @endphp
+            @if($standSetupFee > 0)
+                <p class="mt-3 text-sm text-neutral-700" data-setup-fee-due="{{ $standPlan->slug }}">+ {{ number_format($standSetupFee, 0, ',', ' ') }} F d'installation clé en main, ajoutés une seule fois à ce paiement.</p>
+            @endif
 
             @if($canPayStand)
             {{-- UN seul formulaire, vrais boutons radio : fonctionne même sans JavaScript (avant : opérateur
@@ -406,6 +410,10 @@
                         <template x-if="!quotes['{{ $plan->slug }}'][period]">
                             <p class="text-sm text-neutral-400">Non disponible à la semaine</p>
                         </template>
+                        @php $planSetupFee = $restaurant->setupFeeDueFor($plan); @endphp
+                        @if($planSetupFee > 0)
+                            <p class="text-xs text-neutral-600 font-medium mt-1" data-setup-fee-due="{{ $plan->slug }}">+ {{ number_format($planSetupFee, 0, ',', ' ') }} F d'installation clé en main (une seule fois, avec ce paiement)</p>
+                        @endif
                         @if($lockedApplied)
                             <p class="text-xs text-emerald-700 font-medium mt-1">Votre tarif d'abonné est conservé</p>
                         @endif

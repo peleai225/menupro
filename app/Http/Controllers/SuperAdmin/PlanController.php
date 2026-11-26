@@ -73,6 +73,8 @@ class PlanController extends Controller
             'description' => ['nullable', 'string', 'max:500'],
             'price' => ['required', 'integer', 'min:0'],
             'weekly_price' => ['nullable', 'integer', 'min:1'],
+            // Offre clé en main : frais d'installation, payés une fois avec le 1er abonnement
+            'setup_fee' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'duration_days' => ['required', 'integer', 'min:1'],
             'max_dishes' => ['nullable', 'integer', 'min:1'],
             'max_categories' => ['nullable', 'integer', 'min:1'],
@@ -87,6 +89,8 @@ class PlanController extends Controller
         foreach (self::LIMIT_FIELDS as $field) {
             $validated[$field] = $validated[$field] ?? self::UNLIMITED;
         }
+
+        $validated['setup_fee'] = (int) ($validated['setup_fee'] ?? 0);
 
         foreach (self::BOOLEAN_FIELDS as $field) {
             $validated[$field] = $request->boolean($field);

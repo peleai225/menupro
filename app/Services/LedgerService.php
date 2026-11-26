@@ -460,9 +460,36 @@ class LedgerService
             && (bool) ($subscription->payment_metadata['offered'] ?? false);
     }
 
-    public function subscriptionEntry(Subscription $subscription, ?string $via = null, bool $failed = false): ?array
+    /**
+     * Frais d'installation (offre clé en main) payés avec un abonnement : écriture séparée,
+     * type « installation », hors abonnements (MRR, part des représentants).
+     */
+    public function installationEntry(Subscription $subscription, ?string $via = null, bool $failed = false): ?array
     {
-        $amount = (int) $subscription->amount_paid;
+        $setup = (int) $subscription->setup_fee_amount;
+        if ($setup <= 0) {
+            return null;
+        }
+
+        $base = $this->subscriptionEntry($subscription, $via, $failed, installationPart: true);
+        if ($base === null) {
+            return null;
+        }
+
+        $plan = $subscription->plan;
+
+        return array_merge($base, [
+            'idempotency_key' => "subscription:{$subscription->id}:" . ($failed ? 'installation_failed' : 'installation'),
+            'type' => LedgerEntry::TYPE_INSTALLATION,
+            'description' => trim('Frais d\'installation (clé en main) — plan ' . ($plan?->name ?? '')),
+        ]);
+    }
+
+    public function subscriptionEntry(Subscription $subscription, ?string $via = null, bool $failed = false, bool $installationPart = false): ?array
+    {
+        // amount_paid peut inclure des frais d'installation : écriture séparée (installationEntry)
+        $setup = max(0, (int) $subscription->setup_fee_amount);
+        $amount = $installationPart ? $setup : (int) $subscription->amount_paid - $setup;
         $offered = !$failed && $this->isOfferedManualSubscription($subscription);
         if ($amount <= 0 && !$offered) {
             return null;

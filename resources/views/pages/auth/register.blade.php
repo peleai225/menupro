@@ -41,7 +41,7 @@
     $offerPlans = $offerPlans ?? [];
     $jsOfferPlans = collect($offerPlans)->map(fn ($g) => [
         'default' => $g['default'],
-        'plans' => collect($g['plans'])->map(fn ($p) => \Illuminate\Support\Arr::only($p, ['slug', 'name', 'price', 'weekly_price', 'commission']))->values(),
+        'plans' => collect($g['plans'])->map(fn ($p) => \Illuminate\Support\Arr::only($p, ['slug', 'name', 'price', 'weekly_price', 'commission', 'setup_fee']))->values(),
     ]);
     $offerDefaultPlan = $offerPlans[$offer]['default'] ?? ($plan->slug ?? 'essentiel');
     $offerPlanSlugs = array_column($offerPlans[$offer]['plans'] ?? [], 'slug');
@@ -290,6 +290,9 @@
                                                 @if($p['on_quote'])<span class="block text-sm">Sur devis, dès</span>@endif
                                                 <span class="font-bold vt-num">{{ number_format($p['price'], 0, ',', ' ') }} F</span>
                                                 <span class="block text-sm">/mois</span>
+                                                @if(($p['setup_fee'] ?? 0) > 0)
+                                                    <span class="block text-sm">+ {{ number_format($p['setup_fee'], 0, ',', ' ') }} F d'installation</span>
+                                                @endif
                                             </span>
                                         </button>
                                     @endforeach
@@ -305,6 +308,9 @@
                                         <span class="font-bold text-xl vt-num whitespace-nowrap">{{ number_format($p['price'], 0, ',', ' ') }} F/mois</span>
                                         @if($p['weekly_price'] > 0)
                                             <span class="block vt-muted whitespace-nowrap">ou {{ number_format($p['weekly_price'], 0, ',', ' ') }} F/semaine</span>
+                                        @endif
+                                        @if(($p['setup_fee'] ?? 0) > 0)
+                                            <span class="block vt-muted whitespace-nowrap">+ {{ number_format($p['setup_fee'], 0, ',', ' ') }} F d'installation (une fois)</span>
                                         @endif
                                     </p>
                                 </div>
@@ -357,6 +363,8 @@
                     <p class="mt-1"><span class="text-3xl font-bold vt-num" x-text="formatPrice(totalPrice)"></span> <span class="text-neutral-200">FCFA</span></p>
                     <p x-show="currentCycle.months > 1" class="mt-1 text-neutral-200" x-text="'Soit ' + formatPrice(totalPrice / currentCycle.months) + ' FCFA/mois'"></p>
                     <p x-show="discountAmount > 0" class="mt-1 font-semibold text-mp-orange" x-text="formatPrice(discountAmount) + ' F économisés'"></p>
+                    <p x-show="(currentPlan.setup_fee || 0) > 0" x-cloak class="mt-1 text-neutral-200" data-setup-fee-recap
+                       x-text="'+ ' + formatPrice(currentPlan.setup_fee || 0) + ' F d\'installation clé en main, une seule fois au premier paiement'"></p>
                     <p class="mt-1 text-neutral-200">{{ config('plans.trial_days') }} jours gratuits d'abord. Livraison incluse (<span x-text="currentPlan.commission"></span> uniquement sur les commandes livrées).</p>
                 </div>
 
@@ -413,7 +421,7 @@
                 bannerPreview: null,
                 get offerTitle() { return { restaurant: 'Votre restaurant', stand: 'Votre stand', boutique: 'Votre boutique' }[this.offer] || 'Votre commerce'; },
                 get plansForOffer() { return (this.offerPlans[this.offer] || { plans: [] }).plans; },
-                get currentPlan() { return this.plansForOffer.find(p => p.slug === this.formData.plan) || this.plansForOffer[0] || { name: '', price: 0, weekly_price: 0, commission: '' }; },
+                get currentPlan() { return this.plansForOffer.find(p => p.slug === this.formData.plan) || this.plansForOffer[0] || { name: '', price: 0, weekly_price: 0, commission: '', setup_fee: 0 }; },
                 // Semaine/mois pour un stand (si le plan le permet), 1 à 12 mois sinon
                 get cycleGroup() { return this.offer === 'stand' && this.currentPlan.weekly_price > 0 ? 'weekly' : 'months'; },
                 get currentCycle() {

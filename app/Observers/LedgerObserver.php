@@ -121,6 +121,8 @@ class LedgerObserver
 
         if ($this->ledger->isCollectedSubscription($subscription) || $this->ledger->isOfferedManualSubscription($subscription)) {
             $this->ledger->writeAfterCommit(fn () => $this->ledger->subscriptionEntry($subscription));
+            // Offre clé en main : l'installation payée avec l'abonnement, écriture séparée
+            $this->ledger->writeAfterCommit(fn () => $this->ledger->installationEntry($subscription));
 
             return;
         }
@@ -131,6 +133,7 @@ class LedgerObserver
             && $subscription->getOriginal('status') === SubscriptionStatus::PENDING
             && (int) $subscription->amount_paid > 0) {
             $this->ledger->writeAfterCommit(fn () => $this->ledger->subscriptionEntry($subscription, failed: true));
+            $this->ledger->writeAfterCommit(fn () => $this->ledger->installationEntry($subscription, failed: true));
         }
     }
 

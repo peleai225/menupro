@@ -475,7 +475,9 @@ class SubscriptionController extends Controller
         $addons = collect(is_array($request->addons) ? $request->addons : [])
             ->filter(fn ($type) => isset($availableAddons[$type]));
         $addonsTotal = (int) round($addons->sum(fn ($type) => $availableAddons[$type]['price'] * $months));
-        $amount = $quote['final_price'] + $addonsTotal;
+        // Offre clé en main : frais d'installation ajoutés au 1er paiement (une seule fois)
+        $setupFee = $restaurant->setupFeeDueFor($plan);
+        $amount = $quote['final_price'] + $addonsTotal + $setupFee;
 
         if ($addons->isEmpty()) {
             $existing = Subscription::withoutGlobalScope('restaurant')
@@ -502,6 +504,7 @@ class SubscriptionController extends Controller
             'starts_at' => now(),
             'ends_at' => now()->addDays($quote['duration_days']),
             'amount_paid' => $amount,
+            'setup_fee_amount' => $setupFee,
             'billing_period' => $quote['billing_period'],
             'discount_percentage' => $quote['discount_percentage'],
         ]);

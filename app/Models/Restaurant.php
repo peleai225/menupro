@@ -84,6 +84,7 @@ class Restaurant extends Model
         'qr_campaign_id',
         'platform_category',
         'is_on_platform',
+        'setup_fee_paid_at', // frais d'installation réglés (offre clé en main)
         'platform_commission_rate',
     ];
 
@@ -94,6 +95,7 @@ class Restaurant extends Model
         'subscription_ends_at' => 'datetime',
         'orders_blocked' => 'boolean',
         'is_on_platform' => 'boolean',
+        'setup_fee_paid_at' => 'datetime',
         'opening_hours' => 'array',
         'min_order_amount' => 'integer',
         'delivery_fee' => 'integer',
@@ -547,6 +549,29 @@ class Restaurant extends Model
      * Un taux négocié saisi par l'admin (restaurants.platform_commission_rate différent du taux par
      * défaut de 12 %) reste prioritaire.
      */
+    /**
+     * Frais d'installation dus au prochain paiement sur ce plan (offre clé en main) :
+     * le montant du plan, une seule fois. 0 si le plan n'en a pas, si l'installation est
+     * déjà réglée, ou si le commerce a déjà payé un abonnement (anciens clients).
+     */
+    public function setupFeeDueFor(Plan $plan): int
+    {
+        $fee = (int) ($plan->setup_fee ?? 0);
+        if ($fee <= 0 || $this->setup_fee_paid_at !== null) {
+            return 0;
+        }
+
+        $alreadyPaid = Subscription::withoutGlobalScopes()
+            ->where('restaurant_id', $this->id)
+            ->whereIn('status', [SubscriptionStatus::ACTIVE, SubscriptionStatus::EXPIRED])
+            ->where('is_trial', false)
+            ->where('amount_paid', '>', 0)
+            ->where(fn ($q) => $q->whereNotNull('paid_at')->orWhereNotNull('payment_reference'))
+            ->exists();
+
+        return $alreadyPaid ? 0 : $fee;
+    }
+
     public function platformCommissionRate(): float
     {
         $default = (float) config('plans.commission.default_rate', 12.0);

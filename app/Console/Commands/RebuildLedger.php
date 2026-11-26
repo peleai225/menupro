@@ -117,6 +117,7 @@ class RebuildLedger extends Command
                 foreach ($subscriptions as $subscription) {
                     if ($ledger->isCollectedSubscription($subscription) || $ledger->isOfferedManualSubscription($subscription)) {
                         $this->put('Abonnements', $ledger, $ledger->subscriptionEntry($subscription, 'reconstruction'));
+                        $this->put('Installations', $ledger, $ledger->installationEntry($subscription, 'reconstruction'));
                     }
                     // Les abonnements annulés ne sont pas reconstitués comme « échoués » :
                     // l'historique ne permet pas de distinguer un échec de paiement d'une

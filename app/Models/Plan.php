@@ -23,6 +23,7 @@ class Plan extends Model
         'description',
         'price',
         'weekly_price', // Prix à la semaine (Stand uniquement, voir config('plans.weekly_plans'))
+        'setup_fee', // Frais d'installation « clé en main » (FCFA, une seule fois, 0 = aucun)
         'duration_days',
         'max_dishes',
         'max_categories',
@@ -44,6 +45,7 @@ class Plan extends Model
     protected $casts = [
         'price' => 'integer',
         'weekly_price' => 'integer',
+        'setup_fee' => 'integer',
         'duration_days' => 'integer',
         'max_dishes' => 'integer',
         'max_categories' => 'integer',

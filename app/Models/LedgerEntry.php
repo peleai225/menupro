@@ -26,6 +26,8 @@ class LedgerEntry extends Model
     public const TYPE_REFUND_CUSTOMER = 'refund_customer';
     public const TYPE_DRIVER_COMMISSION = 'driver_commission';
     public const TYPE_PARCEL_DELIVERY = 'parcel_delivery';
+    // Frais d'installation de l'offre « clé en main » : ponctuels, hors abonnements / MRR
+    public const TYPE_INSTALLATION = 'installation';
 
     /** Pseudo-type de filtre : lignes portant des frais Jeko. */
     public const FILTER_JEKO_FEES = 'jeko_fees';
@@ -42,6 +44,7 @@ class LedgerEntry extends Model
         self::TYPE_REFUND_CUSTOMER => 'Remboursement client',
         self::TYPE_DRIVER_COMMISSION => 'Commission livreur',
         self::TYPE_PARCEL_DELIVERY => 'Livraison de colis',
+        self::TYPE_INSTALLATION => 'Frais d\'installation (clé en main)',
     ];
 
     public const ORDER_TYPES = [
