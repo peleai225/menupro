@@ -88,23 +88,7 @@ class RestaurantController extends Controller
      */
     public function categories(): JsonResponse
     {
-        $labels = [
-            'restaurant' => 'Restaurant',
-            'ivoirien'   => 'Cuisine ivoirienne',
-            'africain'   => 'Cuisine africaine',
-            'fastfood'   => 'Fast food',
-            'burger'     => 'Burger',
-            'pizza'      => 'Pizza',
-            'poulet'     => 'Poulet / Grillades',
-            'poisson'    => 'Poisson / Fruits de mer',
-            'maquis'     => 'Maquis / Bar',
-            'traiteur'   => 'Traiteur',
-            'cafe'       => 'Café / Snack',
-            'patisserie' => 'Pâtisserie / Boulangerie',
-            'sain'       => 'Cuisine saine / Végé',
-            'asiatique'  => 'Asiatique',
-            'stand'      => 'Stand / Kiosque',
-        ];
+        $labels = \App\Services\PlatformListing::CATEGORIES;
 
         $rows = Restaurant::showcasable()
             ->where('is_on_platform', true)

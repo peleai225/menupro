@@ -467,6 +467,8 @@ Route::prefix('admin')
         Route::get('restaurants/export', [RestaurantController::class, 'export'])->name('restaurants.export');
         Route::resource('restaurants', RestaurantController::class)->only(['index', 'show', 'update', 'destroy']);
         Route::post('restaurants/{restaurant}/approve', [RestaurantController::class, 'approve'])->name('restaurants.approve');
+        // Visibilité sur app.menupro.ci (is_on_platform), avec contrôle GPS + catégorie
+        Route::post('restaurants/{restaurant}/plateforme', [RestaurantController::class, 'togglePlatform'])->name('restaurants.platform');
         Route::post('restaurants/{restaurant}/reject', [RestaurantController::class, 'reject'])->name('restaurants.reject');
         Route::post('restaurants/{restaurant}/suspend', [RestaurantController::class, 'suspend'])->name('restaurants.suspend');
         Route::post('restaurants/{restaurant}/reactivate', [RestaurantController::class, 'reactivate'])->name('restaurants.reactivate');

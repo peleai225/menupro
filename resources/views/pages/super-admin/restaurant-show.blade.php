@@ -402,47 +402,45 @@
                         </form>
                     </div>
 
-                    <!-- Catégorie plateforme -->
-                    <div class="mt-4 pt-4 border-t" style="border-color:var(--sa-border);">
-                        <p class="text-xs font-medium mb-2" style="color:var(--sa-muted-fg);">Catégorie affichée dans l'app</p>
-                        <form method="POST" action="{{ route('super-admin.restaurants.update', $restaurant) }}" class="space-y-3">
+                    <!-- Visibilité sur app.menupro.ci (is_on_platform) + catégorie de l'app -->
+                    @php
+                        $listingCategory = $restaurant->platform_category ?: \App\Services\PlatformListing::suggestedCategory($restaurant);
+                        $gpsOk = \App\Services\PlatformListing::hasValidGps($restaurant);
+                        $activeDishes = $restaurant->dishes()->where('is_active', true)->count();
+                    @endphp
+                    <div id="app-visibilite" class="mt-4 pt-4 border-t" style="border-color:var(--sa-border);">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <p class="text-xs font-medium" style="color:var(--sa-muted-fg);">Visible sur app.menupro.ci</p>
+                            @if($restaurant->is_on_platform)
+                                <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Visible</span>
+                            @else
+                                <span class="badge" style="background:var(--sa-muted);color:var(--sa-muted-fg);">Non visible</span>
+                            @endif
+                        </div>
+                        <ul class="mb-3 space-y-1 text-xs" style="color:var(--sa-muted-fg);">
+                            <li>{{ $gpsOk ? '✓' : '✗' }} Position GPS {{ $gpsOk ? 'renseignée' : 'manquante (le commerçant la place dans Paramètres)' }}</li>
+                            <li>{{ $activeDishes > 0 ? '✓' : '!' }} {{ $activeDishes }} plat(s) actif(s){{ $activeDishes === 0 ? ' : un commerce sans plat n\'est pas affiché dans l\'app' : '' }}</li>
+                        </ul>
+                        <form method="POST" action="{{ route('super-admin.restaurants.platform', $restaurant) }}" class="space-y-3">
                             @csrf
-                            @method('PUT')
-                            <select name="platform_category"
+                            <label class="block text-xs" style="color:var(--sa-muted-fg);" for="platform_category">Catégorie affichée dans l'app</label>
+                            <select id="platform_category" name="platform_category"
                                     class="w-full h-10 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
                                     style="background:var(--sa-muted);border:1px solid var(--sa-border);color:var(--sa-fg);">
-                                @php
-                                $categories = [
-                                    'restaurant'  => 'Restaurant',
-                                    'ivoirien'    => 'Cuisine ivoirienne',
-                                    'africain'    => 'Cuisine africaine',
-                                    'fastfood'    => 'Fast food',
-                                    'burger'      => 'Burger',
-                                    'pizza'       => 'Pizza',
-                                    'poulet'      => 'Poulet / Grillades',
-                                    'poisson'     => 'Poisson / Fruits de mer',
-                                    'maquis'      => 'Maquis / Bar',
-                                    'traiteur'    => 'Traiteur',
-                                    'cafe'        => 'Café / Snack',
-                                    'patisserie'  => 'Pâtisserie / Boulangerie',
-                                    'sain'        => 'Cuisine saine / Végé',
-                                    'asiatique'   => 'Asiatique',
-                                    'stand'       => 'Stand / Kiosque',
-                                ];
-                                @endphp
-                                <option value="">-- Aucune catégorie --</option>
-                                @foreach($categories as $value => $label)
-                                    <option value="{{ $value }}" {{ $restaurant->platform_category === $value ? 'selected' : '' }}>
-                                        {{ $label }}
-                                    </option>
+                                @foreach(\App\Services\PlatformListing::CATEGORIES as $value => $label)
+                                    <option value="{{ $value }}" @selected($listingCategory === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
-                            <button type="submit"
-                                    class="btn btn-outline w-full"
-                                    style="border-color:var(--sa-border);color:var(--sa-muted-fg);"
-                                    onmouseover="this.style.background='var(--sa-muted)'" onmouseout="this.style.background='transparent'">
-                                Enregistrer la catégorie
-                            </button>
+                            @if($restaurant->is_on_platform)
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="submit" name="visible" value="1" class="btn btn-outline w-full" style="border-color:var(--sa-border);color:var(--sa-fg);">Changer la catégorie</button>
+                                    <button type="submit" name="visible" value="0" class="btn btn-outline w-full" style="border-color:var(--sa-danger);color:var(--sa-danger);">Retirer de l'app</button>
+                                </div>
+                            @else
+                                <button type="submit" name="visible" value="1" class="btn w-full bg-emerald-600 text-white hover:bg-emerald-700" @disabled(!$gpsOk)>
+                                    Rendre visible sur app.menupro.ci
+                                </button>
+                            @endif
                         </form>
                     </div>
 

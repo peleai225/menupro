@@ -93,6 +93,7 @@ class Restaurant extends Model
         'suspended_at' => 'datetime',
         'subscription_ends_at' => 'datetime',
         'orders_blocked' => 'boolean',
+        'is_on_platform' => 'boolean',
         'opening_hours' => 'array',
         'min_order_amount' => 'integer',
         'delivery_fee' => 'integer',

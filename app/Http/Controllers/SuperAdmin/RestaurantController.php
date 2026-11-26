@@ -178,6 +178,30 @@ class RestaurantController extends Controller
     }
 
     /**
+     * Rendre visible (ou retirer) le commerce sur app.menupro.ci. Contrôles : commerce
+     * actif, GPS valide, catégorie de l'app (PlatformListing).
+     */
+    public function togglePlatform(Request $request, Restaurant $restaurant, \App\Services\PlatformListing $listing): RedirectResponse
+    {
+        $data = $request->validate([
+            'visible' => ['required', 'boolean'],
+            'platform_category' => ['nullable', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Services\PlatformListing::CATEGORIES))],
+        ]);
+
+        if (!$request->boolean('visible')) {
+            $listing->disable($restaurant);
+
+            return back()->with('success', "{$restaurant->name} n'est plus visible sur app.menupro.ci.");
+        }
+
+        $blockers = $listing->enable($restaurant, $data['platform_category'] ?? $restaurant->platform_category);
+
+        return $blockers
+            ? back()->with('error', 'Impossible de rendre visible : ' . implode(' ', $blockers))
+            : back()->with('success', "{$restaurant->name} est visible sur app.menupro.ci.");
+    }
+
+    /**
      * Approve a pending restaurant.
      */
     public function approve(Restaurant $restaurant): RedirectResponse
@@ -219,12 +243,17 @@ class RestaurantController extends Controller
             $subscription->activateExclusively(['status' => SubscriptionStatus::ACTIVE]);
         }
 
+        // Visible sur app.menupro.ci tout de suite si GPS valide et au moins un plat actif
+        $listed = app(\App\Services\PlatformListing::class)->enableOnApprovalIfReady($restaurant->fresh());
+
         // Notify owner
         if ($restaurant->owner) {
             $restaurant->owner->notify(new RestaurantValidatedNotification($restaurant));
         }
 
-        return back()->with('success', 'Restaurant validé avec succès.');
+        return back()->with('success', $listed
+            ? 'Restaurant validé avec succès et visible sur app.menupro.ci.'
+            : 'Restaurant validé avec succès. Pas encore visible sur app.menupro.ci (GPS ou plat manquant) : utilisez le bouton « Visible sur app.menupro.ci » quand il sera prêt.');
     }
 
     /**
