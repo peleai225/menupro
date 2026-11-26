@@ -138,29 +138,8 @@
     <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={{ $fbPixelId }}&ev=PageView&noscript=1" alt=""/></noscript>
     @endif
 
-    <!-- Google Analytics (deferred) -->
-    @php
-        try {
-            $gaId = \App\Models\SystemSetting::get('google_analytics_id', '');
-        } catch (\Throwable $e) {
-            $gaId = '';
-        }
-    @endphp
-    @if($gaId)
-    <script>
-        window.addEventListener('load', function() {
-            var s = document.createElement('script');
-            s.src = 'https://www.googletagmanager.com/gtag/js?id={{ $gaId }}';
-            s.async = true;
-            document.head.appendChild(s);
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            window.gtag = gtag;
-            gtag('js', new Date());
-            gtag('config', '{{ $gaId }}');
-        });
-    </script>
-    @endif
+    <!-- Google Analytics 4 -->
+    @include('partials.analytics')
 
     @stack('head')
 

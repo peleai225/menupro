@@ -69,27 +69,38 @@ class MediaUploader
     }
 
     /**
-     * Upload a logo image
+     * Upload a logo image (WebP compressé, 512 px max : affiché en petit et sert d'icône PWA)
      */
     public function uploadLogo(UploadedFile $file, int $restaurantId): string
     {
-        return $this->uploadImage($file, "restaurants/{$restaurantId}/logo", [
-            'width' => 400,
-            'height' => 400,
-            'maintain_aspect' => false,
-        ]);
+        return $this->uploadOptimized($file, "restaurants/{$restaurantId}/logo", 512);
     }
 
     /**
-     * Upload a banner image
+     * Upload a banner image (WebP compressé, 1200 px max)
      */
     public function uploadBanner(UploadedFile $file, int $restaurantId): string
     {
-        return $this->uploadImage($file, "restaurants/{$restaurantId}/banner", [
-            'width' => 1920,
-            'height' => 600,
-            'maintain_aspect' => false,
-        ]);
+        return $this->uploadOptimized($file, "restaurants/{$restaurantId}/banner", ImageOptimizer::MAX_DIMENSION);
+    }
+
+    /**
+     * Stocke l'image en WebP compressé (≤ $maxDimension px, < 150 Ko — ImageOptimizer).
+     * Si GD ne sait pas la lire, le fichier d'origine est stocké tel quel avec sa vraie extension.
+     * (Intervention Image n'est pas installé : uploadImage() ne redimensionne pas.)
+     */
+    public function uploadOptimized(UploadedFile $file, string $folder, int $maxDimension = ImageOptimizer::MAX_DIMENSION): string
+    {
+        $webp = app(ImageOptimizer::class)->toWebp((string) file_get_contents($file->getRealPath()), $maxDimension);
+
+        if ($webp === null) {
+            return $file->storeAs($folder, $this->generateFilename($file), $this->disk);
+        }
+
+        $path = "{$folder}/" . Str::uuid() . '.webp';
+        Storage::disk($this->disk)->put($path, $webp);
+
+        return $path;
     }
 
     /**

@@ -48,7 +48,7 @@ class PromoBannerController extends Controller
         $validated['is_active']  = $request->boolean('is_active', true);
         $validated['sort_order'] = $request->input('sort_order', 0);
         $validated['created_by'] = auth()->id();
-        $validated['image_path'] = $request->file('image')->store('banners', 'public');
+        $validated['image_path'] = app(\App\Services\MediaUploader::class)->uploadOptimized($request->file('image'), 'banners');
 
         unset($validated['image']);
 
@@ -89,7 +89,7 @@ class PromoBannerController extends Controller
 
         if ($request->hasFile('image')) {
             Storage::disk('public')->delete($promoBanner->image_path);
-            $validated['image_path'] = $request->file('image')->store('banners', 'public');
+            $validated['image_path'] = app(\App\Services\MediaUploader::class)->uploadOptimized($request->file('image'), 'banners');
         }
 
         unset($validated['image']);

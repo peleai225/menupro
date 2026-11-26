@@ -183,8 +183,8 @@
                         @if($isGold)
                             <a href="{{ route('contact') }}?type=gold" class="vt-btn vt-btn-ghost vt-btn-block mt-5">Demander un devis</a>
                         @else
-                            <a href="{{ route('register', $slug === 'stand' ? ['type' => 'stand'] : ['plan' => $slug]) }}"
-                               :href="'{{ route('register') }}?{{ $slug === 'stand' ? 'type=stand' : 'plan=' . $slug }}&cycle=' + billingCycle"
+                            <a href="{{ route('register', $slug === 'stand' ? ['type' => 'stand'] : ['plan' => G::registerPlanParam($slug)]) }}"
+                               :href="'{{ route('register') }}?{{ $slug === 'stand' ? 'type=stand' : 'plan=' . G::registerPlanParam($slug) }}&cycle=' + billingCycle"
                                class="vt-btn {{ $isFeatured ? 'vt-btn-dark' : 'vt-btn-ghost' }} vt-btn-block mt-5">Essayer {{ $trialDays }} jours gratuits</a>
                         @endif
                         @if($slug === 'stand')

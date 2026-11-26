@@ -282,7 +282,7 @@
                     @if($isGold)
                         <a href="{{ route('contact') }}?type=gold" class="vt-btn vt-btn-ghost vt-btn-block mt-6">Demander un devis</a>
                     @else
-                        <a href="{{ route('register', $slug === 'stand' ? ['type' => 'stand'] : ['plan' => $slug]) }}" class="vt-btn {{ $featured ? 'vt-btn-dark' : 'vt-btn-ghost' }} vt-btn-block mt-6">Essayer {{ $trial }} jours</a>
+                        <a href="{{ route('register', $slug === 'stand' ? ['type' => 'stand'] : ['plan' => G::registerPlanParam($slug)]) }}" class="vt-btn {{ $featured ? 'vt-btn-dark' : 'vt-btn-ghost' }} vt-btn-block mt-6">Essayer {{ $trial }} jours</a>
                     @endif
                 </article>
             @endforeach
@@ -316,7 +316,8 @@
 
 {{-- ══════════ 7. COMMERCES EN LIGNE (données réelles) ══════════ --}}
 @php
-    $liveShops = \App\Models\Restaurant::where('status', \App\Enums\RestaurantStatus::ACTIVE)->latest()->take(6)->get(['name', 'slug', 'logo_path', 'city']);
+    // Commerces actifs avec au moins un plat, hors démo/test (Restaurant::scopeShowcasable)
+    $liveShops = \App\Models\Restaurant::showcasable()->latest()->take(6)->get(['name', 'slug', 'logo_path', 'city']);
 @endphp
 @if($liveShops->isNotEmpty())
 <section class="vt-section {{ $testimonials->isNotEmpty() ? '' : 'bg-mp-paper' }}">

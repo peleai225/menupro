@@ -85,6 +85,16 @@ class RestaurantMenu extends Component
         return $this->restaurant->isOpenNow();
     }
 
+    /**
+     * Commande en ligne impossible (commandes bloquées, aucun moyen de paiement) : message
+     * affiché avec les boutons Appeler / WhatsApp. Null si on peut commander.
+     */
+    #[Computed]
+    public function orderingUnavailableReason(): ?string
+    {
+        return $this->restaurant->onlineOrderingUnavailableReason();
+    }
+
     #[Computed]
     public function categories()
     {
@@ -315,6 +325,11 @@ class RestaurantMenu extends Component
     {
         if (empty($this->cart)) {
             session()->flash('error', 'Votre panier est vide.');
+            return;
+        }
+
+        if ($reason = $this->orderingUnavailableReason) {
+            session()->flash('warning', $reason . ' Appelez ou écrivez-lui sur WhatsApp pour commander.');
             return;
         }
 

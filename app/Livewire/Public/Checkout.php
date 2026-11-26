@@ -65,9 +65,19 @@ class Checkout extends Component
         // Load cart from session
         $this->cart = session()->get("cart.{$this->restaurant->id}", []);
 
+        // Commande en ligne impossible (commandes bloquées, aucun paiement configuré) : retour au
+        // menu AVEC le message (le menu affiche aussi les boutons Appeler / WhatsApp)
+        if ($reason = $this->restaurant->onlineOrderingUnavailableReason()) {
+            session()->flash('warning', $reason . ' Appelez ou écrivez-lui sur WhatsApp pour commander.');
+            $this->redirect(route('r.menu', $slug));
+            return;
+        }
+
         // If cart is empty, redirect to menu
         if (empty($this->cart)) {
+            session()->flash('warning', 'Votre panier est vide : ajoutez des articles avant de commander.');
             $this->redirect(route('r.menu', $slug));
+            return;
         }
 
         // Auto-fill table identifier from QR code URL (?table=X) — accepts numeric or text (e.g. "Chambre 101")

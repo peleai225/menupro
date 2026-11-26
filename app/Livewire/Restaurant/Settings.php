@@ -304,7 +304,7 @@ class Settings extends Component
         if ($this->logo) {
             try {
                 $uploader = app(MediaUploader::class);
-                $data['logo_path'] = $uploader->upload($this->logo, "restaurants/{$this->restaurant->id}/logo", ['width' => 400, 'height' => 400]);
+                $data['logo_path'] = $uploader->uploadLogo($this->logo, $this->restaurant->id);
 
                 if ($this->existingLogo) {
                     Storage::disk('public')->delete($this->existingLogo);
@@ -321,7 +321,7 @@ class Settings extends Component
         if ($this->banner) {
             try {
                 $uploader = app(MediaUploader::class);
-                $data['banner_path'] = $uploader->upload($this->banner, "restaurants/{$this->restaurant->id}/banner", ['width' => 1920, 'height' => 600]);
+                $data['banner_path'] = $uploader->uploadBanner($this->banner, $this->restaurant->id);
 
                 if ($this->existingBanner) {
                     Storage::disk('public')->delete($this->existingBanner);
@@ -488,7 +488,7 @@ class Settings extends Component
             // Gestion upload bannière
             if ($this->banner) {
                 $uploader = app(MediaUploader::class);
-                $bannerPath = $uploader->upload($this->banner, "restaurants/{$this->restaurant->id}/banner");
+                $bannerPath = $uploader->uploadBanner($this->banner, $this->restaurant->id);
                 if ($bannerPath) {
                     if ($this->existingBanner) {
                         Storage::disk('public')->delete($this->existingBanner);

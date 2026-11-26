@@ -97,8 +97,11 @@ class EnsureRestaurantActive
 
         // Check if orders are blocked
         if ($restaurant->orders_blocked && $this->isOrderRoute($request)) {
+            // 'warning' : c'est la clé affichée par la page menu (l'ancienne clé 'error' n'y était
+            // jamais rendue → redirection 302 sans aucun message)
             return redirect()->route('r.menu', $restaurant->slug)
-                ->with('error', 'Ce restaurant ne peut pas accepter de commandes pour le moment.');
+                ->with('warning', $restaurant->onlineOrderingUnavailableReason()
+                    ?? 'Ce commerce ne prend pas de commandes en ligne pour le moment.');
         }
 
         return $next($request);

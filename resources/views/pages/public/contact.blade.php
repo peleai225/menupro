@@ -1,7 +1,7 @@
 @php
-    $contactEmail = \App\Models\SystemSetting::get('contact_email', 'contact@menupro.com');
+    $contactEmail = \App\Http\Controllers\Public\ContactController::contactEmail();
     $contactPhone = \App\Models\SystemSetting::get('contact_phone', '');
-    $contactWhatsapp = \App\Models\SystemSetting::get('contact_whatsapp', $contactPhone);
+    $contactWhatsapp = \App\Models\SystemSetting::get('contact_whatsapp', $contactPhone) ?: '+' . config('support.floating_whatsapp');
     $socials = array_filter([
         'Facebook'  => \App\Models\SystemSetting::get('social_facebook', ''),
         'Instagram' => \App\Models\SystemSetting::get('social_instagram', ''),
@@ -72,7 +72,7 @@
             {{-- Formulaire --}}
             <div class="vt-card p-5 sm:p-8">
                 <h2 class="vt-display text-2xl">Envoyez-nous un message</h2>
-                <p class="mt-1 vt-muted">Tous les champs sont obligatoires.</p>
+                <p class="mt-1 vt-muted">Laissez au moins un e-mail ou un numéro WhatsApp pour qu'on puisse vous répondre.</p>
 
                 @if(session('success'))
                     <div class="vt-alert vt-alert-ok mt-6 font-medium" role="status">{{ session('success') }}</div>
@@ -105,11 +105,18 @@
                             @error('name')<p id="name-error" class="vt-error" role="alert">{{ $message }}</p>@enderror
                         </div>
                         <div>
-                            <label for="email" class="vt-label">E-mail</label>
-                            <input type="email" id="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="email" autocapitalize="none"
-                                   @error('email') aria-invalid="true" aria-describedby="email-error" @enderror class="vt-input" placeholder="vous@exemple.com">
-                            @error('email')<p id="email-error" class="vt-error" role="alert">{{ $message }}</p>@enderror
+                            <label for="whatsapp" class="vt-label">WhatsApp</label>
+                            <input type="tel" id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}" maxlength="30" autocomplete="tel" inputmode="tel"
+                                   @error('whatsapp') aria-invalid="true" aria-describedby="whatsapp-error" @enderror class="vt-input" placeholder="07 00 00 00 00">
+                            @error('whatsapp')<p id="whatsapp-error" class="vt-error" role="alert">{{ $message }}</p>@enderror
                         </div>
+                    </div>
+
+                    <div>
+                        <label for="email" class="vt-label">E-mail <span class="font-normal vt-muted">(facultatif)</span></label>
+                        <input type="email" id="email" name="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" autocapitalize="none"
+                               @error('email') aria-invalid="true" aria-describedby="email-error" @enderror class="vt-input" placeholder="vous@exemple.com">
+                        @error('email')<p id="email-error" class="vt-error" role="alert">{{ $message }}</p>@enderror
                     </div>
 
                     <div>

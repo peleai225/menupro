@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Enums\RestaurantStatus;
 use App\Models\Restaurant;
 use Illuminate\Http\Response;
 
@@ -39,11 +38,9 @@ class SitemapController extends Controller
             ];
         }
 
-        // Restaurant public menus (only active restaurants with slug)
+        // Menus publics : commerces actifs avec au moins un plat, hors démo/test (scopeShowcasable)
         $restaurants = Restaurant::query()
-            ->where('status', RestaurantStatus::ACTIVE)
-            ->whereNotNull('slug')
-            ->where('slug', '!=', '')
+            ->showcasable()
             ->select(['slug', 'updated_at'])
             ->get();
 

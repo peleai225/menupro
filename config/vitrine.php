@@ -54,4 +54,14 @@ return [
         // Aucun témoignage vérifié pour l'instant.
     ],
 
+    /*
+    | Commerces de test : jamais montrés au public (sitemap, « Déjà en ligne », app.menupro.ci).
+    | Les commerces is_demo et ceux sans aucun plat actif sont aussi masqués (Restaurant::scopeShowcasable).
+    | Ajout sans déploiement de code : HIDDEN_RESTAURANT_SLUGS=slug1,slug2
+    */
+    'hidden_restaurant_slugs' => array_values(array_filter(array_map('trim', array_merge(
+        ['pelefood'],
+        explode(',', (string) env('HIDDEN_RESTAURANT_SLUGS', ''))
+    )))),
+
 ];

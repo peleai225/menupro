@@ -258,7 +258,7 @@ class AppServiceProvider extends ServiceProvider
                     'username'     => \App\Models\SystemSetting::get('smtp_username', env('MAIL_USERNAME')),
                     'password'     => \App\Models\SystemSetting::get('smtp_password', env('MAIL_PASSWORD')),
                     'encryption'   => \App\Models\SystemSetting::get('smtp_encryption', env('MAIL_ENCRYPTION', 'tls')),
-                    'from_address' => \App\Models\SystemSetting::get('smtp_from_address', env('MAIL_FROM_ADDRESS', 'hello@example.com')),
+                    'from_address' => \App\Models\SystemSetting::get('smtp_from_address', env('MAIL_FROM_ADDRESS', 'contact@menupro.ci')),
                     'from_name'    => \App\Models\SystemSetting::get('smtp_from_name', env('MAIL_FROM_NAME', config('app.name'))),
                 ];
             });

@@ -109,6 +109,68 @@
          d'installation Android doit être capturée avant le démarrage d'Alpine) --}}
     @include('partials.service-worker')
 
+    {{-- Google Analytics 4 (/r/*, /commander) --}}
+    @include('partials.analytics')
+
+    {{-- Bannière d'installation PWA : fonction globale définie AVANT le <body>. L'ancien
+         Alpine.data('pwaSmartInstall') enregistré après @livewireScripts pouvait arriver après
+         l'initialisation d'Alpine → « showIosSteps is not defined » dans la console. --}}
+    <script>
+        window.pwaSmartInstall = function () {
+            return {
+                showBanner: false,
+                iosSteps: false,
+                showIosSteps: false,
+                restaurantName: '',
+                isIos() {
+                    return /iphone|ipad|ipod/i.test(navigator.userAgent)
+                        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                },
+                init() {
+                    if (window.matchMedia('(display-mode: standalone)').matches) return;
+                    if (window.navigator.standalone === true) return;
+                    let dismissed = null;
+                    try { dismissed = localStorage.getItem('pwa_smart_dismissed'); } catch (e) {}
+                    if (dismissed && Date.now() - parseInt(dismissed) < 14 * 24 * 3600 * 1000) return;
+                    this.restaurantName = this.$el.dataset.restaurant || '';
+                    this.iosSteps = this.isIos();
+                    // Invite Android capturée dès le <head> (partials/service-worker) : rien n'est manqué
+                    if (!window.__mpInstallPrompt) {
+                        window.addEventListener('mp:installable', () => this._onEngagement(), { once: true });
+                    }
+                    window.addEventListener('mp:installed', () => { this.showBanner = false; });
+                    document.addEventListener('cart-updated', () => this._onEngagement());
+                    this._onEngagement();
+                },
+                _onEngagement() {
+                    if (this.showBanner) return;
+                    if (window.__mpInstallPrompt || this.iosSteps) {
+                        setTimeout(() => { this.showBanner = true; }, 3000);
+                    }
+                },
+                async install() {
+                    const prompt = window.__mpInstallPrompt;
+                    if (prompt) {
+                        try {
+                            prompt.prompt();
+                            const { outcome } = await prompt.userChoice;
+                            if (outcome === 'accepted') this.showBanner = false; else this.dismiss();
+                        } catch (e) { this.dismiss(); }
+                        window.__mpInstallPrompt = null;
+                    } else if (this.iosSteps) {
+                        this.showIosSteps = !this.showIosSteps;
+                    } else {
+                        this.dismiss();
+                    }
+                },
+                dismiss() {
+                    this.showBanner = false;
+                    try { localStorage.setItem('pwa_smart_dismissed', Date.now().toString()); } catch (e) {}
+                }
+            };
+        };
+    </script>
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     
     @livewireStyles
@@ -154,66 +216,10 @@
     
     @livewireScripts
 
-    {{-- Smart PWA Install Banner — register component inline to avoid timing issues with Vite modules --}}
-    <script>
-    (function() {
-        function registerPwa(Alpine) {
-            Alpine.data('pwaSmartInstall', () => ({
-            showBanner: false,
-            iosSteps: false,
-            showIosSteps: false,
-            restaurantName: '',
-            isIos() {
-                return /iphone|ipad|ipod/i.test(navigator.userAgent)
-                    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-            },
-            init() {
-                if (window.matchMedia('(display-mode: standalone)').matches) return;
-                if (window.navigator.standalone === true) return;
-                let dismissed = null;
-                try { dismissed = localStorage.getItem('pwa_smart_dismissed'); } catch (e) {}
-                if (dismissed && Date.now() - parseInt(dismissed) < 14 * 24 * 3600 * 1000) return;
-                this.restaurantName = this.$el.dataset.restaurant || '';
-                this.iosSteps = this.isIos();
-                // Invite Android capturée dès le <head> (partials/service-worker) : rien n'est manqué
-                if (!window.__mpInstallPrompt) {
-                    window.addEventListener('mp:installable', () => this._onEngagement(), { once: true });
-                }
-                window.addEventListener('mp:installed', () => { this.showBanner = false; });
-                document.addEventListener('cart-updated', () => this._onEngagement());
-                this._onEngagement();
-            },
-            _onEngagement() {
-                if (this.showBanner) return;
-                if (window.__mpInstallPrompt || this.iosSteps) {
-                    setTimeout(() => { this.showBanner = true; }, 3000);
-                }
-            },
-            async install() {
-                const prompt = window.__mpInstallPrompt;
-                if (prompt) {
-                    try {
-                        prompt.prompt();
-                        const { outcome } = await prompt.userChoice;
-                        if (outcome === 'accepted') this.showBanner = false; else this.dismiss();
-                    } catch (e) { this.dismiss(); }
-                    window.__mpInstallPrompt = null;
-                } else if (this.iosSteps) {
-                    this.showIosSteps = !this.showIosSteps;
-                } else {
-                    this.dismiss();
-                }
-            },
-            dismiss() {
-                this.showBanner = false;
-                try { localStorage.setItem('pwa_smart_dismissed', Date.now().toString()); } catch (e) {}
-            }
-        }));
-        }
-        if (window.Alpine) { registerPwa(window.Alpine); }
-        else { document.addEventListener('alpine:init', () => { registerPwa(window.Alpine); }); }
-    })();
-    </script>
+    {{-- Bouton WhatsApp MenuPro --}}
+    @include('partials.whatsapp-float', ['placement' => 'side'])
+
+    {{-- Smart PWA Install Banner — composant défini dans le <head> (window.pwaSmartInstall) --}}
     <div x-data="pwaSmartInstall()" x-show="showBanner" x-cloak
          data-restaurant="{{ $restaurant->name ?? '' }}"
          x-transition:enter="transition ease-out duration-300"

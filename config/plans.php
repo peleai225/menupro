@@ -166,6 +166,12 @@ return [
         ],
     ],
 
+    // Alias publics de ?plan= sur /inscription → slug en base. Le plan « Restaurant » garde le slug
+    // historique « essentiel » : les liens publics utilisent ?plan=restaurant (?plan=essentiel reste accepté).
+    'public_slugs' => [
+        'restaurant' => 'essentiel',
+    ],
+
     // Groupes d'inscription (config/business_types.php → group) autorisés sur le plan Stand
     'stand_plan_groups' => ['stand', 'shop'],
 ];

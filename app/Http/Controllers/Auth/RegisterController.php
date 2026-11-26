@@ -79,7 +79,7 @@ class RegisterController extends Controller
         if ($isStand) {
             $planSlug = 'stand';
         } else {
-            $planSlug = request()->query('plan', 'essentiel');
+            $planSlug = \App\Support\VitrineGrid::resolvePlanSlug(request()->query('plan', 'essentiel'));
         }
 
         $plan = Plan::where('slug', $planSlug)->where('is_active', true)->first();
@@ -106,7 +106,7 @@ class RegisterController extends Controller
 
         // Plans de l'étape 3 pour chaque offre (restaurant | stand | boutique) : l'étape 3 suit
         // l'offre choisie à l'étape 1 (Alpine), sans rechargement. Prix lus en base.
-        $offerPlans = $this->offerPlans(request()->query('plan'));
+        $offerPlans = $this->offerPlans(\App\Support\VitrineGrid::resolvePlanSlug(request()->query('plan')));
 
         return view('pages.auth.register', compact('plan', 'availablePlans', 'isStand', 'businessTypes', 'preselectedType', 'offerPlans'));
     }
@@ -168,7 +168,7 @@ class RegisterController extends Controller
             return redirect()->route('register')->with('error', 'Les inscriptions sont temporairement fermées.');
         }
 
-        $planSlug = $request->input('plan', $request->query('plan', 'essentiel'));
+        $planSlug = \App\Support\VitrineGrid::resolvePlanSlug($request->input('plan', $request->query('plan', 'essentiel')));
         $plan = Plan::where('slug', $planSlug)->where('is_active', true)->first();
         if (!$plan) {
             $plan = Plan::where('is_featured', true)->where('is_active', true)->first()

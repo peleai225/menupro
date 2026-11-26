@@ -6,8 +6,8 @@
 @endphp
 
 <div class="min-h-screen bg-neutral-50" wire:poll.60s="refreshRestaurant">
-    <!-- Warning Message -->
-    @if(session('warning'))
+    <!-- Warning Message (warning ou error : addToCart/proceedToCheckout flashent 'error') -->
+    @if(session('warning') || session('error'))
         <div x-data="{ show: true }" 
              x-show="show"
              x-init="setTimeout(() => show = false, 8000)"
@@ -23,7 +23,7 @@
                     <svg class="w-5 h-5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
-                    <span class="font-medium text-sm">{{ session('warning') }}</span>
+                    <span class="font-medium text-sm">{{ session('warning') ?? session('error') }}</span>
                 </div>
                 <button @click="show = false" aria-label="Fermer" class="text-amber-600 hover:text-amber-800">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -122,7 +122,9 @@
                                 </svg>
                             @endif
                         </div>
-                        @if($this->isRestaurantOpen)
+                        @if(!$restaurant->hasOpeningHours())
+                            {{-- Pas d'horaires saisis : ni « Ouvert » ni « Fermé » --}}
+                        @elseif($this->isRestaurantOpen)
                             <span class="inline-flex items-center gap-1.5 text-emerald-400 text-xs font-semibold mt-0.5">
                                 <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span>
                                 Ouvert maintenant
@@ -208,7 +210,9 @@
                                 <p class="text-neutral-500 mt-1">{{ $restaurant->description }}</p>
                             @endif
                         </div>
-                        @if($this->isRestaurantOpen)
+                        @if(!$restaurant->hasOpeningHours())
+                            {{-- Pas d'horaires saisis : ni « Ouvert » ni « Fermé » --}}
+                        @elseif($this->isRestaurantOpen)
                             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 text-white rounded-full text-sm font-medium flex-shrink-0">
                                 <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
                                 Ouvert
@@ -252,6 +256,12 @@
         </div>
     </header>
 
+    {{-- Commande en ligne impossible : message clair + Appeler / WhatsApp --}}
+    @if($this->orderingUnavailableReason)
+        <div class="max-w-5xl mx-auto px-4 pt-6">
+            @include('partials.ordering-unavailable', ['restaurant' => $restaurant, 'reason' => $this->orderingUnavailableReason])
+        </div>
+    @endif
 
     <!-- Reviews Section -->
     @if($this->reviewsCount > 0)
@@ -601,9 +611,12 @@
                         <span class="text-neutral-600">Total</span>
                         <span class="text-xl font-bold text-neutral-900">{{ number_format($this->cartTotal, 0, ',', ' ') }} F</span>
                     </div>
-                    <button wire:click="proceedToCheckout" 
+                    @if($this->orderingUnavailableReason)
+                        @include('partials.ordering-unavailable', ['restaurant' => $restaurant, 'reason' => $this->orderingUnavailableReason, 'compact' => true])
+                    @else
+                    <button wire:click="proceedToCheckout"
                             @if(!$this->isRestaurantOpen) disabled @endif
-                            class="w-full py-3 text-white font-bold rounded-xl transition @if(!$this->isRestaurantOpen) opacity-50 cursor-not-allowed @endif" 
+                            class="w-full py-3 text-white font-bold rounded-xl transition @if(!$this->isRestaurantOpen) opacity-50 cursor-not-allowed @endif"
                             onmouseover="@if($this->isRestaurantOpen) this.style.opacity='0.9' @endif"
                             onmouseout="@if($this->isRestaurantOpen) this.style.opacity='1' @endif"
                             style="background-color: {{ $primaryColor }};">
@@ -613,6 +626,7 @@
                             {{ business_label('business_closed', $restaurant) }}
                         @endif
                     </button>
+                    @endif
                     <button wire:click="clearCart" class="w-full mt-2 text-sm text-neutral-400 hover:text-red-500 transition">
                         Vider le panier
                     </button>
@@ -731,9 +745,12 @@
                             <span class="text-neutral-600 font-medium">Total</span>
                             <span class="text-xl font-bold text-neutral-900">{{ number_format($this->cartTotal, 0, ',', ' ') }} F</span>
                         </div>
-                        <button wire:click="proceedToCheckout" 
+                        @if($this->orderingUnavailableReason)
+                            @include('partials.ordering-unavailable', ['restaurant' => $restaurant, 'reason' => $this->orderingUnavailableReason, 'compact' => true])
+                        @else
+                        <button wire:click="proceedToCheckout"
                                 @if(!$this->isRestaurantOpen) disabled @endif
-                                class="w-full py-4 text-white font-bold rounded-xl transition shadow-lg @if(!$this->isRestaurantOpen) opacity-50 cursor-not-allowed @endif" 
+                                class="w-full py-4 text-white font-bold rounded-xl transition shadow-lg @if(!$this->isRestaurantOpen) opacity-50 cursor-not-allowed @endif"
                             onmouseover="@if($this->isRestaurantOpen) this.style.opacity='0.9' @endif"
                             onmouseout="@if($this->isRestaurantOpen) this.style.opacity='1' @endif"
                                 style="background-color: {{ $primaryColor }};">
@@ -743,6 +760,7 @@
                                 {{ business_label('business_closed', $restaurant) }}
                             @endif
                         </button>
+                        @endif
                         <button wire:click="clearCart" class="w-full mt-2 text-sm text-neutral-400 hover:text-red-500 transition font-medium">
                             Vider le panier
                         </button>

@@ -291,5 +291,8 @@
             </div>
         </footer>
     </div>
+
+    {{-- Bouton WhatsApp MenuPro --}}
+    @include('partials.whatsapp-float')
 </x-layouts.app>
 

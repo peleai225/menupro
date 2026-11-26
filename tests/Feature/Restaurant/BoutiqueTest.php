@@ -190,6 +190,10 @@ class BoutiqueTest extends PricingGridTestCase
         $shop = $this->shop('essentiel', ['is_on_platform' => true]);
         $maquis = $this->subscribedRestaurant('essentiel', ['type' => 'maquis', 'is_on_platform' => true]);
         $stand = $this->subscribedRestaurant('stand', ['type' => 'stand', 'is_on_platform' => true]);
+        // L'app ne liste que les commerces ayant au moins un article (Restaurant::scopeShowcasable)
+        foreach ([$shop, $maquis, $stand] as $r) {
+            Dish::factory()->create(['restaurant_id' => $r->id]);
+        }
 
         $all = $this->getJson('/api/v1/restaurants')->assertOk()->json('data');
         $this->assertCount(3, $all);

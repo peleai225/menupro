@@ -34,7 +34,8 @@ class RestaurantController extends Controller
             'open_now' => 'nullable|boolean',
         ]);
 
-        $query = Restaurant::where('status', 'active')
+        // showcasable : actif, au moins un plat, hors démo/test (pelefood…)
+        $query = Restaurant::showcasable()
             ->where('is_on_platform', true)
             ->with('activeSubscription');
 
@@ -68,9 +69,10 @@ class RestaurantController extends Controller
             return $item;
         });
 
-        // Filtre open_now après mapping (isOpenNow() utilise les horaires du restaurant)
+        // Filtre open_now après mapping (isOpenNow() utilise les horaires du restaurant) :
+        // « ouvert » seulement si des horaires sont définis
         if ($request->boolean('open_now')) {
-            $restaurants = $restaurants->filter(fn($r) => $r['is_open']);
+            $restaurants = $restaurants->filter(fn($r) => $r['is_open'] && $r['has_opening_hours']);
         }
 
         // Trier par distance si coordonnées fournies
@@ -104,8 +106,8 @@ class RestaurantController extends Controller
             'stand'      => 'Stand / Kiosque',
         ];
 
-        $rows = Restaurant::where('is_on_platform', true)
-            ->where('status', 'active')
+        $rows = Restaurant::showcasable()
+            ->where('is_on_platform', true)
             ->whereNotNull('platform_category')
             ->selectRaw('platform_category, COUNT(*) as count')
             ->groupBy('platform_category')
@@ -138,7 +140,7 @@ class RestaurantController extends Controller
         $dishes = \App\Models\Dish::with(['restaurant', 'orderItems'])
             ->where('is_active', true)
             ->whereHas('restaurant', function ($q) use ($request) {
-                $q->where('is_on_platform', true)->where('status', 'active');
+                $q->showcasable()->where('is_on_platform', true);
                 if ($request->filled('city')) {
                     $q->where('city', $request->city);
                 }
@@ -169,6 +171,7 @@ class RestaurantController extends Controller
                         ? asset('storage/' . $dish->restaurant->logo_path)
                         : null,
                     'is_open'  => $dish->restaurant->isOpenNow(),
+                    'has_opening_hours' => $dish->restaurant->hasOpeningHours(),
                     'business_type'  => BusinessType::normalize($dish->restaurant->type),
                     'business_kind'  => $dish->restaurant->businessKind(),
                     'business_label' => $dish->restaurant->business_label,
@@ -243,8 +246,8 @@ class RestaurantController extends Controller
         $lng    = (float) $request->lng;
         $radius = (int) ($request->radius_km ?? 10);
 
-        $restaurants = Restaurant::where('is_on_platform', true)
-            ->where('status', 'active')
+        $restaurants = Restaurant::showcasable()
+            ->where('is_on_platform', true)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->when($request->filled('type'), fn ($q) => $q->ofBusinessType($request->type))
@@ -317,6 +320,8 @@ class RestaurantController extends Controller
             'logo_url'         => $r->logo_path ? asset('storage/' . $r->logo_path) : null,
             'banner_url'       => $r->banner_path ? asset('storage/' . $r->banner_path) : null,
             'is_open'              => $r->isOpenNow(),
+            // Sans horaires, is_open reste vrai (on peut commander) mais l'app n'affiche pas « Ouvert »
+            'has_opening_hours'    => $r->hasOpeningHours(),
             'min_order_amount'     => $r->min_order_amount ?? 0,
             'avg_prep_time'        => $r->avg_prep_time_minutes ?? 20,
             'cash_on_delivery'     => (bool) $r->cash_on_delivery,

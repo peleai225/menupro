@@ -321,6 +321,21 @@ class Restaurant extends Model
         return $query->where('is_demo', true);
     }
 
+    /**
+     * Commerces montrables au public (sitemap, vitrine « Déjà en ligne », app.menupro.ci) :
+     * actifs, hors démo et hors commerces de test (config vitrine.hidden_restaurant_slugs),
+     * avec au moins un plat actif.
+     */
+    public function scopeShowcasable($query)
+    {
+        return $query->where('status', RestaurantStatus::ACTIVE)
+            ->where('is_demo', false)
+            ->whereNotNull('slug')
+            ->where('slug', '!=', '')
+            ->whereNotIn('slug', config('vitrine.hidden_restaurant_slugs', []))
+            ->whereHas('dishes', fn ($q) => $q->where('is_active', true));
+    }
+
     public function scopeCanAcceptOrders($query)
     {
         return $query->where('status', RestaurantStatus::ACTIVE)
@@ -683,6 +698,77 @@ class Restaurant extends Model
     public function hasWaveBusiness(): bool
     {
         return $this->wave_business_enabled && !empty($this->wave_business_phone);
+    }
+
+    /**
+     * Au moins un moyen de paiement utilisable au checkout (mêmes règles que Public\Checkout :
+     * Wave, Jeko intégré ou espèces à la livraison).
+     */
+    public function hasCheckoutPaymentMethod(): bool
+    {
+        if ($this->cash_on_delivery) {
+            return true;
+        }
+
+        if ($this->jekoSubMerchant && $this->jekoSubMerchant->isIntegrated()) {
+            return true;
+        }
+
+        $wave = app(\App\Services\WaveGateway::class);
+
+        return ($this->hasWaveBusiness() ? $wave->forRestaurant($this) : $wave->forPlatform())->isConfigured();
+    }
+
+    /**
+     * Raison pour laquelle la commande en ligne est impossible (null si elle est possible).
+     * Affichée sur /r/{slug} avec les boutons Appeler / WhatsApp ; /commander renvoie au menu.
+     * Les horaires (fermé/ouvert) sont gérés à part par isOpenNow().
+     */
+    public function onlineOrderingUnavailableReason(): ?string
+    {
+        $label = $this->isShop() ? 'Cette boutique' : 'Ce commerce';
+
+        if (!$this->can_accept_orders) {
+            return "{$label} ne prend pas de commandes en ligne pour le moment.";
+        }
+
+        if (!$this->hasCheckoutPaymentMethod()) {
+            return "{$label} n'a pas encore activé le paiement des commandes en ligne.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Numéro du commerce au format international (chiffres seuls) pour wa.me.
+     * Un numéro ivoirien saisi sans indicatif (10 chiffres) reçoit 225.
+     */
+    public function whatsappDigits(): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $this->phone);
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+        if (strlen($digits) === 10) {
+            $digits = '225' . $digits;
+        }
+
+        return strlen($digits) >= 8 ? $digits : null;
+    }
+
+    /**
+     * Des horaires ont été saisis (au moins un jour ouvert avec une heure d'ouverture).
+     * Sans horaires, isOpenNow() laisse commander mais on n'affiche pas « Ouvert ».
+     */
+    public function hasOpeningHours(): bool
+    {
+        foreach ((array) $this->opening_hours as $day) {
+            if (is_array($day) && ($day['is_open'] ?? !($day['closed'] ?? false)) && !empty($day['open'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -39,6 +39,27 @@ class VitrineGrid
         return static::plans()->get($slug);
     }
 
+    /**
+     * Valeur publique de ?plan= sur /inscription (alias de config('plans.public_slugs'),
+     * ex. « restaurant » pour le slug interne « essentiel »).
+     */
+    public static function registerPlanParam(string $slug): string
+    {
+        $alias = array_search($slug, config('plans.public_slugs', []), true);
+
+        return $alias !== false ? $alias : $slug;
+    }
+
+    /** Slug en base d'une valeur ?plan= (alias public ou slug interne). */
+    public static function resolvePlanSlug(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        return config('plans.public_slugs', [])[$value] ?? $value;
+    }
+
     public static function price(string $slug): int
     {
         return (int) (static::plan($slug)?->price ?? 0);
