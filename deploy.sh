@@ -70,6 +70,9 @@ php artisan route:cache
 # 5. Relancer les workers de file d'attente pour qu'ils chargent le nouveau code
 php artisan queue:restart
 
+# 6. État des files (jobs en attente / échoués, files non traitées par le worker)
+php artisan files:etat || true
+
 echo ""
 echo " DÉPLOIEMENT TERMINÉ !"
 echo " $(date)"

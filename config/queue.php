@@ -16,6 +16,18 @@ return [
     'default' => env('QUEUE_CONNECTION', 'database'),
 
     /*
+    | Files que le worker DOIT traiter (cron cPanel `queue:work --queue=…`), par priorité :
+    |  - default       : commandes, alertes restaurant, e-mails…
+    |  - notifications : pushs client (NotifyCustomerOnOrderStatusChange)
+    |  - payments      : intégration des sous-marchands Jeko (IntegrateJekoSubMerchantJob)
+    |  - payouts       : reversements aux commerçants (ProcessJekoPayoutJob, ProcessPayoutJob)
+    | Une file absente de cette liste n'est jamais traitée. Vérification : `php artisan files:etat`.
+    */
+    'worker_queues' => array_values(array_filter(array_map('trim', explode(',',
+        (string) env('QUEUE_WORKER_QUEUES', 'default,notifications,payments,payouts')
+    )))),
+
+    /*
     |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
