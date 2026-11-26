@@ -102,7 +102,8 @@ class OrderController extends Controller
 
         if ($restaurant->min_order_amount && $subtotal < $restaurant->min_order_amount) {
             return response()->json([
-                'message' => 'Commande minimum : ' . number_format($restaurant->min_order_amount / 100, 0) . ' FCFA',
+                // min_order_amount est en FCFA (comme le sous-total) : pas de division par 100
+                'message' => 'Commande minimum : ' . number_format((int) $restaurant->min_order_amount, 0, ',', ' ') . ' FCFA',
             ], 422);
         }
 
