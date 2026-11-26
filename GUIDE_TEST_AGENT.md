@@ -25,7 +25,7 @@ Tester toutes les fonctionnalités de la plateforme en tant qu'agent.
 
 **✅ Vérifications :**
 - [ ] Redirection vers `/dashboard` (PAS de paiement)
-- [ ] Message : "Bienvenue ! Votre essai gratuit de 14 jours a commencé"
+- [ ] Message : "Bienvenue ! Votre essai gratuit de 30 jours a commencé"
 - [ ] Compte accessible immédiatement
 - [ ] Aller dans `/dashboard/abonnement` → Badge "Essai gratuit" visible
 - [ ] Date d'expiration = aujourd'hui + 14 jours
@@ -209,7 +209,7 @@ WHERE id = (SELECT restaurant_id FROM subscriptions WHERE is_trial = 1 LIMIT 1);
 
 ### Tests Critiques
 - [x] Inscription sans paiement
-- [x] Essai gratuit 14 jours
+- [x] Essai gratuit 30 jours
 - [x] Vue Kanban
 - [x] Mode Rush
 - [x] Modifications gestionnaire

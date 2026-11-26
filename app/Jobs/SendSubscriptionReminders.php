@@ -59,6 +59,9 @@ class SendSubscriptionReminders implements ShouldQueue
             // Send notification
             $restaurant->owner->notify(new SubscriptionExpiringNotification($subscription));
 
+            // + rappel WhatsApp (lien de paiement, alternative par transfert) — jamais bloquant
+            app(\App\Services\SubscriptionReminderWhatsApp::class)->sendExpiring($subscription);
+
             // Mark reminder as sent
             $subscription->update(['reminder_sent_at' => now()]);
 

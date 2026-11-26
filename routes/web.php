@@ -255,6 +255,9 @@ Route::prefix('dashboard')
             Route::get('abonnement/changer', [SubscriptionController::class, 'plans'])->name('subscription.plans');
             Route::post('abonnement/changer', [SubscriptionController::class, 'change'])->name('subscription.change');
             Route::post('abonnement/{subscription}/reprendre', [SubscriptionController::class, 'retryPayment'])->name('subscription.retry');
+            // Paiement manuel Wave / Orange Money (secours Jeko), validé par un super admin
+            Route::post('abonnement/{subscription}/paiement-manuel', [SubscriptionController::class, 'declareManualPayment'])
+                ->middleware('throttle:10,1')->name('subscription.manual');
             Route::get('abonnement/factures', [SubscriptionController::class, 'invoices'])->name('subscription.invoices');
             Route::post('abonnement/convert-trial', [SubscriptionController::class, 'convertTrial'])->name('subscription.convertTrial');
             Route::get('abonnement/{subscription}/success', [SubscriptionController::class, 'success'])->name('subscription.success');
@@ -514,7 +517,10 @@ Route::prefix('admin')
         Route::get('abonnements', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('abonnements/{subscription}', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'show'])->name('subscriptions.show');
         Route::get('abonnements/export/csv', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'export'])->name('subscriptions.export');
-        
+        // Paiement manuel (Wave / Orange Money) : validation ou refus par le super admin
+        Route::post('abonnements/{subscription}/valider-paiement', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'validatePayment'])->name('subscriptions.validate-payment');
+        Route::post('abonnements/{subscription}/refuser-paiement', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'rejectPayment'])->name('subscriptions.reject-payment');
+
         // Plans Management
         Route::resource('plans', PlanController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::post('plans/reorder', [PlanController::class, 'reorder'])->name('plans.reorder');

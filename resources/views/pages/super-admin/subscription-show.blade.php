@@ -23,13 +23,13 @@
                     <div>
                         <p class="text-sm" style="color:var(--sa-muted-fg);">Statut</p>
                         <p class="mt-1">
-                            @if($subscription->status->value === 'active')
-                                <span class="badge bg-emerald-50 text-emerald-700">Actif</span>
-                            @elseif($subscription->status->value === 'expired')
-                                <span class="badge bg-red-50 text-red-700">Expiré</span>
-                            @else
-                                <span class="badge bg-amber-50 text-amber-700">En attente</span>
-                            @endif
+                            @switch($subscription->status->value)
+                                @case('active') <span class="badge bg-emerald-50 text-emerald-700">Actif</span> @break
+                                @case('trial') <span class="badge bg-blue-50 text-blue-700">Essai</span> @break
+                                @case('expired') <span class="badge bg-red-50 text-red-700">Expiré</span> @break
+                                @case('cancelled') <span class="badge" style="background:var(--sa-muted);color:var(--sa-muted-fg);">Annulé</span> @break
+                                @default <span class="badge bg-amber-50 text-amber-700">En attente de paiement</span>
+                            @endswitch
                         </p>
                     </div>
                     <div>
@@ -46,16 +46,17 @@
                     </div>
                     <div>
                         <p class="text-sm" style="color:var(--sa-muted-fg);">Date de début</p>
-                        <p class="mt-1" style="color:var(--sa-fg);">{{ $subscription->starts_at->format('d/m/Y H:i') }}</p>
+                        <p class="mt-1" style="color:var(--sa-fg);">{{ $subscription->starts_at?->format('d/m/Y H:i') ?? 'Non démarré' }}</p>
                     </div>
                     <div>
                         <p class="text-sm" style="color:var(--sa-muted-fg);">Date de fin</p>
-                        <p class="mt-1" style="color:var(--sa-fg);">{{ $subscription->ends_at->format('d/m/Y H:i') }}</p>
+                        <p class="mt-1" style="color:var(--sa-fg);">{{ $subscription->ends_at?->format('d/m/Y H:i') ?? '—' }}</p>
                     </div>
-                    @if($subscription->status->value === 'active')
+                    @if(in_array($subscription->status->value, ['active', 'trial'], true) && $subscription->ends_at)
                         <div>
                             <p class="text-sm" style="color:var(--sa-muted-fg);">Jours restants</p>
-                            <p class="mt-1" style="color:var(--sa-fg);">{{ $subscription->ends_at->diffInDays(now()) }} jour(s)</p>
+                            @php $left = $subscription->days_remaining; @endphp
+                            <p class="mt-1" style="color:var(--sa-fg);">{{ $left }} jour{{ $left > 1 ? 's' : '' }}</p>
                         </div>
                     @endif
                 </div>
@@ -89,6 +90,77 @@
                     @endif
                 </div>
             </div>
+
+            {{-- Paiement bloqué : diagnostic Jeko + validation manuelle --}}
+            @php
+                $meta = $subscription->payment_metadata ?? [];
+                $manualInfo = $meta['manual'] ?? null;
+                $manualService = app(\App\Services\ManualSubscriptionPayment::class);
+                $fmtDate = fn ($iso) => $iso ? \Carbon\Carbon::parse($iso)->format('d/m/Y H:i') : null;
+            @endphp
+            @if($manualService->canValidate($subscription) || $manualInfo)
+            <div id="paiement" class="border-2 shadow-sm rounded-xl p-6" style="background:var(--sa-card);border-color:{{ \App\Services\ManualSubscriptionPayment::isDeclared($subscription) ? 'var(--sa-warning)' : 'var(--sa-border)' }};">
+                <h2 class="text-lg font-semibold mb-4" style="color:var(--sa-fg);">Paiement : diagnostic et validation</h2>
+
+                @foreach(['success' => 'text-emerald-700 bg-emerald-50', 'error' => 'text-red-700 bg-red-50'] as $flash => $cls)
+                    @if(session($flash))<p class="mb-4 p-3 rounded-lg text-sm font-medium {{ $cls }}">{{ session($flash) }}</p>@endif
+                @endforeach
+
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                    <div><dt style="color:var(--sa-muted-fg);">Paiement Jeko lancé</dt>
+                        <dd style="color:var(--sa-fg);">{{ $fmtDate($meta['initiated_at'] ?? null) ?? 'jamais' }}@if(!empty($meta['jeko_operator'])) · {{ $meta['jeko_operator'] }}@endif</dd></div>
+                    <div><dt style="color:var(--sa-muted-fg);">Référence Jeko</dt>
+                        <dd class="font-mono" style="color:var(--sa-fg);">{{ $meta['jeko_reference'] ?? '—' }}</dd></div>
+                    <div><dt style="color:var(--sa-muted-fg);">Retour du commerçant</dt>
+                        <dd style="color:var(--sa-fg);">{{ isset($meta['return_issue']) ? '« ' . $meta['return_issue'] . ' » le ' . $fmtDate($meta['returned_at'] ?? null) : 'aucun' }}</dd></div>
+                    <div><dt style="color:var(--sa-muted-fg);">Webhook Jeko</dt>
+                        <dd style="color:var(--sa-fg);">{{ isset($meta['webhook_received_at']) ? ($meta['webhook_status'] ?? '?') . ' le ' . $fmtDate($meta['webhook_received_at']) : 'jamais reçu' }}</dd></div>
+                </dl>
+                @if(($meta['return_issue'] ?? null) === 'succes' && empty($meta['webhook_received_at']))
+                    <p class="mt-3 text-sm text-amber-800 bg-amber-50 rounded-lg p-3">Le commerçant est revenu de Jeko avec « succès » mais Jeko n'a jamais notifié MenuPro. Vérifiez la transaction dans le tableau de bord Jeko, puis validez ci-dessous.</p>
+                @endif
+
+                @if($manualInfo)
+                    <div class="mt-5 p-4 rounded-lg" style="background:var(--sa-muted);">
+                        <p class="font-semibold" style="color:var(--sa-fg);">
+                            Transfert déclaré par le commerçant
+                            @if(($manualInfo['status'] ?? '') === 'validated') — <span class="text-emerald-700">validé</span>
+                            @elseif(($manualInfo['status'] ?? '') === 'rejected') — <span class="text-red-700">refusé</span>
+                            @endif
+                        </p>
+                        <p class="mt-1 text-sm" style="color:var(--sa-fg);">
+                            {{ \App\Services\ManualSubscriptionPayment::OPERATORS[$manualInfo['operator'] ?? ''] ?? '?' }}
+                            · depuis le {{ $manualInfo['payer_phone'] ?? '?' }}
+                            · réf. <span class="font-mono">{{ $manualInfo['transaction_ref'] ?? '?' }}</span>
+                            · le {{ $fmtDate($manualInfo['declared_at'] ?? null) }}
+                        </p>
+                        <p class="mt-1 text-xs" style="color:var(--sa-muted-fg);">Motif attendu : {{ \App\Services\ManualSubscriptionPayment::transferReference($subscription) }} · montant {{ number_format($subscription->amount_paid, 0, ',', ' ') }} F</p>
+                        @if(!empty($manualInfo['reject_reason']))<p class="mt-1 text-xs text-red-700">Motif du refus : {{ $manualInfo['reject_reason'] }}</p>@endif
+                    </div>
+                @endif
+
+                @if($manualService->canValidate($subscription))
+                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                        <form method="POST" action="{{ route('super-admin.subscriptions.validate-payment', $subscription) }}"
+                              onsubmit="return confirm('Confirmer que {{ number_format($subscription->amount_paid, 0, ',', ' ') }} F ont bien été reçus ? L\'abonnement sera activé.');">
+                            @csrf
+                            <label class="block text-sm mb-1" style="color:var(--sa-muted-fg);" for="transaction_ref">Référence de l'encaissement</label>
+                            <input id="transaction_ref" name="transaction_ref" maxlength="80" value="{{ $manualInfo['transaction_ref'] ?? '' }}"
+                                   class="w-full h-10 rounded-lg px-3 text-sm mb-2" style="border:1px solid var(--sa-border);background:var(--sa-card);color:var(--sa-fg);" placeholder="Ex. référence Wave / Jeko">
+                            <button type="submit" class="w-full h-10 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Valider le paiement et activer</button>
+                        </form>
+                        @if(\App\Services\ManualSubscriptionPayment::isDeclared($subscription))
+                            <form method="POST" action="{{ route('super-admin.subscriptions.reject-payment', $subscription) }}">
+                                @csrf
+                                <label class="block text-sm mb-1" style="color:var(--sa-muted-fg);" for="reason">Motif du refus (facultatif)</label>
+                                <input id="reason" name="reason" maxlength="255" class="w-full h-10 rounded-lg px-3 text-sm mb-2" style="border:1px solid var(--sa-border);background:var(--sa-card);color:var(--sa-fg);" placeholder="Ex. transfert introuvable">
+                                <button type="submit" class="w-full h-10 rounded-lg text-sm font-semibold border" style="border-color:var(--sa-danger);color:var(--sa-danger);">Refuser la déclaration</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+            </div>
+            @endif
 
             <!-- Add-ons -->
             @if($subscription->addons->isNotEmpty())

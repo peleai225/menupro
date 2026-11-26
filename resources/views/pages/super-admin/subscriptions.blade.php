@@ -33,10 +33,11 @@
             <p class="text-sm" style="color:var(--sa-muted-fg);" title="Restaurants sans abonnement ni essai valide">Expirés</p>
             <p class="text-2xl font-bold text-red-600">{{ number_format($stats['expired']) }}</p>
         </div>
-        <div class="border shadow-sm rounded-xl p-4" style="background:var(--sa-card);border-color:var(--sa-border);">
+        <a href="{{ route('super-admin.subscriptions.index', ['a_valider' => 1]) }}" class="block border shadow-sm rounded-xl p-4 hover:shadow-md" style="background:var(--sa-card);border-color:var(--sa-border);">
             <p class="text-sm" style="color:var(--sa-muted-fg);" title="Restaurants avec un paiement d'abonnement lancé mais non confirmé">Paiement en attente</p>
             <p class="text-2xl font-bold text-amber-600">{{ number_format($stats['pending']) }}</p>
-        </div>
+            <p class="text-xs" style="color:var(--sa-muted-fg);">Voir / valider →</p>
+        </a>
         <div class="border shadow-sm rounded-xl p-4" style="background:var(--sa-card);border-color:var(--sa-border);">
             <p class="text-sm" style="color:var(--sa-muted-fg);" title="Dernier abonnement valide (essais inclus) finissant sous 7 jours">Expirent bientôt</p>
             <p class="text-2xl font-bold text-orange-600">{{ number_format($stats['expiring_soon']) }}</p>
@@ -245,12 +246,26 @@
                                 <span class="text-sm" style="color:var(--sa-muted-fg);">{{ $subscription->plan?->name ?? 'N/A' }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                @if($subscription->status->value === 'active')
-                                    <span class="badge bg-emerald-50 text-emerald-700">Actif</span>
-                                @elseif($subscription->status->value === 'expired')
-                                    <span class="badge bg-red-50 text-red-700">Expiré</span>
-                                @else
-                                    <span class="badge bg-amber-50 text-amber-700">En attente</span>
+                                @switch($subscription->status->value)
+                                    @case('active')
+                                        <span class="badge bg-emerald-50 text-emerald-700">Actif</span>
+                                        @break
+                                    @case('trial')
+                                        <span class="badge bg-blue-50 text-blue-700">Essai</span>
+                                        @break
+                                    @case('expired')
+                                        <span class="badge bg-red-50 text-red-700">Expiré</span>
+                                        @break
+                                    @case('cancelled')
+                                        <span class="badge" style="background:var(--sa-muted);color:var(--sa-muted-fg);">Annulé</span>
+                                        @break
+                                    @default
+                                        <span class="badge bg-amber-50 text-amber-700">En attente</span>
+                                @endswitch
+                                @if(\App\Services\ManualSubscriptionPayment::isDeclared($subscription))
+                                    <div class="mt-1 text-xs font-semibold text-amber-700">Transfert déclaré : à valider</div>
+                                @elseif($subscription->status->value === 'pending' && !empty($subscription->payment_metadata['return_issue']) && empty($subscription->payment_metadata['webhook_received_at']))
+                                    <div class="mt-1 text-xs" style="color:var(--sa-muted-fg);">Retour Jeko « {{ $subscription->payment_metadata['return_issue'] }} », aucun webhook</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
@@ -270,10 +285,17 @@
                                     @if($subscription->starts_at && $subscription->ends_at)
                                         <div>Début: {{ $subscription->starts_at->format('d/m/Y') }}</div>
                                         <div>Fin: {{ $subscription->ends_at->format('d/m/Y') }}</div>
-                                        @if($subscription->status->value === 'active')
-                                            <div class="text-xs {{ $subscription->ends_at->diffInDays(now()) <= 7 ? 'text-orange-600' : '' }}"
-                                                 @if($subscription->ends_at->diffInDays(now()) > 7) style="color:var(--sa-muted-fg);" @endif>
-                                                {{ $subscription->ends_at->diffInDays(now()) }} jour(s) restant(s)
+                                        @if(in_array($subscription->status->value, ['active', 'trial'], true))
+                                            @php $left = $subscription->days_remaining; @endphp
+                                            <div class="text-xs {{ $left <= 7 ? 'text-orange-600' : '' }}"
+                                                 @if($left > 7) style="color:var(--sa-muted-fg);" @endif>
+                                                @if($subscription->ends_at->isPast())
+                                                    Terminé
+                                                @elseif($left === 0)
+                                                    Expire aujourd'hui
+                                                @else
+                                                    {{ $left }} jour{{ $left > 1 ? 's' : '' }} restant{{ $left > 1 ? 's' : '' }}
+                                                @endif
                                             </div>
                                         @endif
                                     @else

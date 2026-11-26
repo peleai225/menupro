@@ -58,7 +58,7 @@ class TrialStartedNotification extends Notification implements ShouldQueue
             'subscription_id' => $this->subscription->id,
             'trial_days' => $this->subscription->trial_days ?? config('plans.trial_days', 30),
             'trial_ends_at' => $this->subscription->ends_at->toIso8601String(),
-            'message' => "Votre essai gratuit de {$this->subscription->trial_days} jours a commencé !",
+            'message' => 'Votre essai gratuit de ' . ($this->subscription->trial_days ?? config('plans.trial_days', 30)) . ' jours a commencé !',
         ];
     }
 }

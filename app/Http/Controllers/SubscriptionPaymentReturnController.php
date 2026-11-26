@@ -26,17 +26,31 @@ class SubscriptionPaymentReturnController extends Controller
     {
         $subscription = $this->resolve($subscription, $token);
 
-        if ($issue === 'echec' && $subscription->status === SubscriptionStatus::PENDING) {
+        if ($subscription->status === SubscriptionStatus::PENDING) {
             $context = [
                 'subscription_id' => $subscription->id,
                 'restaurant_id' => $subscription->restaurant_id,
                 'operator' => $subscription->payment_metadata['jeko_operator'] ?? null,
                 'amount' => $subscription->amount_paid,
+                'webhook_received_at' => $subscription->payment_metadata['webhook_received_at'] ?? null,
                 'query' => Str::limit(json_encode($request->query()), 300),
                 'user_agent' => Str::limit((string) $request->userAgent(), 180),
             ];
-            Log::warning('Abonnement : retour Jeko en échec (paiement non abouti)', $context);
-            Log::channel('payments')->warning('Abonnement : retour Jeko en échec (paiement non abouti)', $context);
+
+            // Trace pour l'admin : « le commerçant est revenu de Jeko avec succès / échec »
+            $subscription->update(['payment_metadata' => array_merge($subscription->payment_metadata ?? [], [
+                'return_issue' => $issue,
+                'returned_at' => now()->toIso8601String(),
+            ])]);
+
+            if ($issue === 'echec') {
+                Log::warning('Abonnement : retour Jeko en échec (paiement non abouti)', $context);
+                Log::channel('payments')->warning('Abonnement : retour Jeko en échec (paiement non abouti)', $context);
+            } else {
+                // Retour « succès » mais pas encore actif : si aucun webhook ne suit, Jeko n'a pas
+                // prévenu (URL de webhook, signature) → à valider à la main depuis l'admin.
+                Log::channel('payments')->info('Abonnement : retour Jeko « succès », en attente du webhook', $context);
+            }
         }
 
         return view('pages.subscription-payment-return', [

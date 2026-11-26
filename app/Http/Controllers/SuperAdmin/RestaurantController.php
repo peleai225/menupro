@@ -26,9 +26,19 @@ class RestaurantController extends Controller
      */
     public function index(Request $request): View
     {
-        $query = Restaurant::with(['currentPlan', 'owner']);
+        // subscriptions : vrai statut (essai / payé / expiré / bloqué) via Restaurant::billingStatus()
+        $query = Restaurant::with([
+            'currentPlan',
+            'owner',
+            'subscriptions' => fn ($q) => $q->withoutGlobalScope('restaurant'),
+        ]);
 
         // Filters
+        if ($request->filled('etat') && array_key_exists($request->etat, Restaurant::BILLING_STATES)) {
+            $query->billingState($request->etat);
+        }
+
+        // Ancien filtre sur restaurants.status (liens existants)
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -93,6 +103,10 @@ class RestaurantController extends Controller
                 ->whereNotNull('rccm_document_path')
                 ->whereNull('verified_at')
                 ->count(),
+            // Onglets par état réel (hors démo)
+            'billing' => collect(array_keys(Restaurant::BILLING_STATES))
+                ->mapWithKeys(fn ($state) => [$state => $metrics->restaurants()->billingState($state)->count()])
+                ->all(),
             'gps_missing' => Restaurant::where('is_on_platform', true)
                 ->where(function ($q) {
                     $q->whereNull('latitude')->orWhereNull('longitude');
@@ -183,10 +197,14 @@ class RestaurantController extends Controller
             ->first();
 
         if ($trial) {
-            // Démarre l'essai et clôt tout autre abonnement active/trial resté ouvert
+            // Démarre l'essai et clôt tout autre abonnement active/trial resté ouvert.
+            // Durée = config('plans.trial_days') (30 j) : la valeur stockée à l'inscription peut
+            // dater d'une ancienne règle (7 j avant le 25/10, 14 j par défaut de colonne).
+            $trialDays = (int) config('plans.trial_days', 30);
             $trial->activateExclusively([
+                'trial_days' => $trialDays,
                 'starts_at' => now(),
-                'ends_at'   => now()->addDays($trial->trial_days ?? (int) config('plans.trial_days', 30)),
+                'ends_at'   => now()->addDays($trialDays),
             ]);
         }
 

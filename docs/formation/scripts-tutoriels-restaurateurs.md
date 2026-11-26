@@ -69,7 +69,7 @@
 
 **Script :**
 > « Après votre inscription, vous voyez cet écran : "en attente de validation". C'est normal ! Chaque nouveau commerce est vérifié par l'équipe MenuPro avant de pouvoir commencer à vendre — ça évite les faux comptes et protège tout le monde.
-> Dès que c'est validé, vous recevez une notification, et votre essai gratuit de 7 jours démarre à ce moment-là. Patience, ça ne prend pas longtemps ! »
+> Dès que c'est validé, vous recevez une notification, et votre essai gratuit de 30 jours démarre à ce moment-là. Patience, ça ne prend pas longtemps ! »
 
 **Message clé :** éviter la panique/confusion — ce n'est pas un bug, c'est volontaire et rassurant.
 
@@ -215,7 +215,7 @@
 **Ce qu'on voit à l'écran :** page Abonnement.
 
 **Script :**
-> « Votre essai gratuit de 7 jours touche à sa fin ? Dans Abonnement, choisissez votre formule et payez en Mobile Money — Wave, Orange Money, MTN, Moov.
+> « Votre essai gratuit de 30 jours touche à sa fin ? Dans Abonnement, choisissez votre formule et payez en Mobile Money — Wave, Orange Money, MTN, Moov.
 > Si votre commerce grandit, vous pouvez passer à un plan supérieur à tout moment pour débloquer la livraison, la gestion de stock, les statistiques, et plus encore. »
 
 ---

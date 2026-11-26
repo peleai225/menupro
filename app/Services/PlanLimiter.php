@@ -256,7 +256,7 @@ class PlanLimiter
 
         $endsAt = $this->restaurant->activeSubscription?->ends_at;
 
-        return $endsAt ? max(0, (int) ceil(now()->diffInHours($endsAt, false) / 24)) : null;
+        return $endsAt ? \App\Support\Days::left($endsAt) : null;
     }
 
     /**

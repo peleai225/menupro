@@ -9,6 +9,7 @@ use App\Models\Restaurant;
 use App\Models\Subscription;
 use App\Models\SubscriptionAddon;
 use App\Services\JekoGateway;
+use App\Services\ManualSubscriptionPayment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -190,6 +191,46 @@ class SubscriptionController extends Controller
         return $this->redirectToJeko($request, $subscription, $operator, isNew: false);
     }
 
+    /**
+     * Le commerçant déclare un transfert Wave / Orange Money vers le numéro MenuPro
+     * (secours quand Jeko n'aboutit pas). L'abonnement reste en attente jusqu'à la
+     * validation par un super admin (ManualSubscriptionPayment).
+     */
+    public function declareManualPayment(Request $request, int $subscription, ManualSubscriptionPayment $manual): RedirectResponse
+    {
+        $restaurant = $request->user()->restaurant;
+        $subscription = Subscription::withoutGlobalScope('restaurant')->findOrFail($subscription);
+
+        if ($subscription->restaurant_id !== $restaurant?->id) {
+            abort(403);
+        }
+
+        if ($subscription->status !== SubscriptionStatus::PENDING || !$manual->isAvailable()) {
+            return redirect()->route('restaurant.subscription')
+                ->with('error', $subscription->status === SubscriptionStatus::ACTIVE
+                    ? 'Ce paiement a déjà été confirmé : votre abonnement est actif.'
+                    : 'Ce paiement ne peut plus être déclaré. Choisissez votre plan ci-dessous pour payer à nouveau.');
+        }
+
+        $data = $request->validate([
+            'manual_operator' => ['required', 'in:' . implode(',', array_keys($manual->receivingAccounts()))],
+            'payer_phone' => ['required', 'string', 'max:30', 'regex:/^\+?[0-9\s().-]{8,30}$/'],
+            'transaction_ref' => ['required', 'string', 'min:4', 'max:80'],
+        ], [
+            'manual_operator.required' => 'Choisissez Wave ou Orange Money.',
+            'manual_operator.in' => 'Choisissez Wave ou Orange Money.',
+            'payer_phone.required' => 'Indiquez le numéro qui a envoyé l\'argent.',
+            'payer_phone.regex' => 'Numéro invalide.',
+            'transaction_ref.required' => 'Indiquez la référence de la transaction (dans le SMS de confirmation).',
+            'transaction_ref.min' => 'Référence trop courte : recopiez-la depuis le SMS de confirmation.',
+        ]);
+
+        $manual->declare($subscription, $data['manual_operator'], $data['payer_phone'], $data['transaction_ref']);
+
+        return redirect()->route('restaurant.subscription')
+            ->with('success', 'Merci ! Votre paiement est en cours de vérification par l\'équipe MenuPro. Votre abonnement sera activé dès la validation (en général dans la journée).');
+    }
+
     // =========================================================================
     // INITIATION DU PAIEMENT
     // =========================================================================
@@ -205,7 +246,8 @@ class SubscriptionController extends Controller
             'billing_period' => ['nullable', Subscription::billingPeriodRule()],
             'addons' => ['nullable', 'array'],
             'addons.*' => ['string', 'in:priority_support,custom_domain,extra_employees,extra_dishes'],
-            'payment_gateway' => ['nullable', 'in:jeko'],
+            // 'manual' : transfert Wave / Orange Money validé par l'admin (si numéros configurés)
+            'payment_gateway' => ['nullable', 'in:' . (app(ManualSubscriptionPayment::class)->isAvailable() ? 'jeko,manual' : 'jeko')],
             'jeko_operator'   => ['nullable', 'in:' . implode(',', array_keys(self::OPERATORS))],
         ];
     }
@@ -246,6 +288,18 @@ class SubscriptionController extends Controller
         if (!$subscription) {
             return redirect()->route('restaurant.subscription')
                 ->with('error', "Le paiement à la semaine n'est disponible que pour le plan Stand. Choisissez « 1 mois » ou plus.");
+        }
+
+        if ($request->input('payment_gateway') === 'manual') {
+            // Pas de Jeko : l'abonnement en attente affiche les instructions de transfert
+            Log::channel('payments')->info('Abonnement : paiement manuel choisi', [
+                'subscription_id' => $subscription->id,
+                'restaurant_id' => $restaurant->id,
+                'amount' => $subscription->amount_paid,
+            ]);
+
+            return redirect()->to(route('restaurant.subscription') . '#paiement-manuel')
+                ->with('info', 'Envoyez ' . number_format((int) $subscription->amount_paid, 0, ',', ' ') . ' F par Wave ou Orange Money, puis déclarez votre transfert ci-dessous.');
         }
 
         $operator = $request->input('jeko_operator') ?: 'wave';

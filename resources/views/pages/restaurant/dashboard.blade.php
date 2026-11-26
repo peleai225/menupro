@@ -81,7 +81,7 @@
         @php
             $subscription = $restaurant->activeSubscription ?? null;
             $isTrial = $subscription && $subscription->isTrial();
-            $daysLeft = $isTrial && $subscription->ends_at ? max(0, now()->diffInDays($subscription->ends_at, false)) : 0;
+            $daysLeft = $isTrial ? $subscription->days_remaining : 0;
         @endphp
 
         @if($isTrial && $subscription)

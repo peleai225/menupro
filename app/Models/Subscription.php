@@ -243,11 +243,7 @@ class Subscription extends Model
 
     public function getDaysRemainingAttribute(): int
     {
-        if ($this->ends_at === null) {
-            return 0;
-        }
-
-        return max(0, now()->diffInDays($this->ends_at, false));
+        return \App\Support\Days::left($this->ends_at);
     }
 
     public function getFormattedAmountAttribute(): string
@@ -261,7 +257,7 @@ class Subscription extends Model
             return 0;
         }
 
-        return $this->starts_at->diffInDays($this->ends_at);
+        return (int) round(abs($this->starts_at->diffInDays($this->ends_at)));
     }
 
     // =========================================================================

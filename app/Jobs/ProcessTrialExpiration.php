@@ -95,6 +95,9 @@ class ProcessTrialExpiration implements ShouldQueue
                 $user->notify(new TrialExpiringNotification($subscription, $daysLeft));
             });
 
+        // + rappel WhatsApp (J-3 et J-1) — jamais bloquant
+        app(\App\Services\SubscriptionReminderWhatsApp::class)->sendExpiring($subscription, $daysLeft);
+
         $subscription->markReminderSent();
     }
 

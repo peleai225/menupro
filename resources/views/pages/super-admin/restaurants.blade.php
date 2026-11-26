@@ -85,13 +85,13 @@
 
     {{-- Filters --}}
     @php
+        // Onglets par ÉTAT RÉEL (Restaurant::scopeBillingState) et non par restaurants.status,
+        // qui reste « active » après la fin d'un essai ou d'un abonnement.
         $baseParams = array_filter(request()->only(['search', 'plan', 'verification']));
-        $tabDefs = [
-            ['key' => '',          'label' => 'Tous',       'count' => $stats['total']],
-            ['key' => 'active',    'label' => 'Statut actif', 'count' => $stats['status_active']],
-            ['key' => 'suspended', 'label' => 'Suspendus',  'count' => $stats['suspended']],
-            ['key' => 'pending',   'label' => 'En attente', 'count' => $stats['pending']],
-        ];
+        $tabDefs = [['key' => '', 'label' => 'Tous', 'count' => $stats['total']]];
+        foreach (\App\Models\Restaurant::BILLING_STATES as $stateKey => $stateLabel) {
+            $tabDefs[] = ['key' => $stateKey, 'label' => $stateKey === 'pending' ? 'En attente' : $stateLabel, 'count' => $stats['billing'][$stateKey] ?? 0];
+        }
     @endphp
 
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -101,10 +101,10 @@
             @foreach($tabDefs as $tab)
                 @php
                     $isActive = $tab['key'] === ''
-                        ? !request()->filled('status')
-                        : request('status') === $tab['key'];
+                        ? !request()->filled('etat') && !request()->filled('status')
+                        : request('etat') === $tab['key'];
                     $tabParams = $tab['key']
-                        ? array_merge($baseParams, ['status' => $tab['key']])
+                        ? array_merge($baseParams, ['etat' => $tab['key']])
                         : $baseParams;
                 @endphp
                 <a href="{{ route('super-admin.restaurants.index', $tabParams) }}"
@@ -123,6 +123,9 @@
         <form method="GET" action="{{ route('super-admin.restaurants.index') }}" class="flex flex-wrap items-center gap-2">
             @if(request()->filled('status'))
                 <input type="hidden" name="status" value="{{ request('status') }}">
+            @endif
+            @if(request()->filled('etat'))
+                <input type="hidden" name="etat" value="{{ request('etat') }}">
             @endif
             <input type="text"
                    name="search"
@@ -153,7 +156,7 @@
                 Filtrer
             </button>
             @if(request()->anyFilled(['search', 'plan', 'verification']))
-                <a href="{{ route('super-admin.restaurants.index', request()->filled('status') ? ['status' => request('status')] : []) }}"
+                <a href="{{ route('super-admin.restaurants.index', array_filter(request()->only(['status', 'etat']))) }}"
                    class="inline-flex h-10 items-center justify-center rounded-lg border px-3 text-sm transition"
                    style="border-color:var(--sa-border);background:var(--sa-card);color:var(--sa-muted-fg);"
                    title="Réinitialiser les filtres">
@@ -165,11 +168,13 @@
 
     {{-- Status Badge Map --}}
     @php
+        // Couleurs par état réel (Restaurant::billingStatus)
         $statusMap = [
-            'active'    => ['label' => 'Actif',      'bg' => 'rgba(61,158,98,0.10)', 'color' => 'var(--sa-success)',  'border' => 'rgba(61,158,98,0.20)'],
-            'pending'   => ['label' => 'En attente', 'bg' => 'rgba(217,119,6,0.10)', 'color' => 'var(--sa-warning)',  'border' => 'rgba(217,119,6,0.20)'],
-            'suspended' => ['label' => 'Suspendu',   'bg' => 'rgba(220,38,38,0.10)',  'color' => 'var(--sa-danger)',   'border' => 'rgba(220,38,38,0.20)'],
-            'expired'   => ['label' => 'Expiré',     'bg' => 'rgba(243,242,239,0.60)',   'color' => 'var(--sa-muted-fg)', 'border' => 'var(--sa-border)'],
+            'paid'    => ['bg' => 'rgba(61,158,98,0.10)',   'color' => 'var(--sa-success)',  'border' => 'rgba(61,158,98,0.20)'],
+            'trial'   => ['bg' => 'rgba(37,99,235,0.10)',   'color' => 'var(--sa-info)',     'border' => 'rgba(37,99,235,0.20)'],
+            'pending' => ['bg' => 'rgba(217,119,6,0.10)',   'color' => 'var(--sa-warning)',  'border' => 'rgba(217,119,6,0.20)'],
+            'blocked' => ['bg' => 'rgba(220,38,38,0.10)',   'color' => 'var(--sa-danger)',   'border' => 'rgba(220,38,38,0.20)'],
+            'expired' => ['bg' => 'rgba(243,242,239,0.60)', 'color' => 'var(--sa-muted-fg)', 'border' => 'var(--sa-border)'],
         ];
         $badgeFallback = ['label' => '—', 'bg' => 'rgba(243,242,239,0.60)', 'color' => 'var(--sa-muted-fg)', 'border' => 'var(--sa-border)'];
     @endphp
@@ -190,8 +195,8 @@
             <tbody>
                 @forelse($restaurants as $restaurant)
                     @php
-                        $sv    = $restaurant->status->value;
-                        $badge = $statusMap[$sv] ?? $badgeFallback;
+                        $billing = $restaurant->billingStatus();
+                        $badge = ($statusMap[$billing['key']] ?? $badgeFallback) + ['label' => $billing['label']];
                     @endphp
                     <tr class="transition-colors" style="border-bottom:1px solid var(--sa-border);"
                         onmouseover="this.style.background='rgba(243,242,239,0.60)'"
@@ -265,6 +270,9 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                                 {{ $badge['label'] }}
                             </span>
+                            @if($billing['detail'])
+                                <p class="mt-1 text-xs whitespace-nowrap" style="color:var(--sa-muted-fg);">{{ $billing['detail'] }}</p>
+                            @endif
                         </td>
 
                         {{-- Date --}}

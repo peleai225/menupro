@@ -336,6 +336,43 @@ class Restaurant extends Model
             ->whereHas('dishes', fn ($q) => $q->where('is_active', true));
     }
 
+    /** Libellés des états réels d'abonnement (back-office). */
+    public const BILLING_STATES = [
+        'trial' => 'Essai',
+        'paid' => 'Payé',
+        'expired' => 'Expiré',
+        'blocked' => 'Bloqué',
+        'pending' => 'En attente de validation',
+    ];
+
+    /**
+     * Filtre SQL sur l'état réel (même définition que billingStatus() et PlatformMetrics) :
+     *  - pending : inscription pas encore validée ;
+     *  - blocked : suspendu par l'admin ;
+     *  - paid    : abonnement payant (non-essai) encore valide ;
+     *  - trial   : essai encore valide, sans abonnement payant valide ;
+     *  - expired : ni essai ni abonnement valide (restaurants.status peut rester « active »).
+     */
+    public function scopeBillingState($query, string $state)
+    {
+        $valid = fn ($q) => $q->withoutGlobalScope('restaurant')
+            ->whereIn('status', [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIAL])
+            ->where('ends_at', '>', now());
+        $validPaid = fn ($q) => $valid($q)
+            ->where('status', SubscriptionStatus::ACTIVE)
+            ->where('is_trial', false);
+        $live = fn ($q) => $q->whereNotIn('status', [RestaurantStatus::PENDING, RestaurantStatus::SUSPENDED]);
+
+        return match ($state) {
+            'pending' => $query->where('status', RestaurantStatus::PENDING),
+            'blocked' => $query->where('status', RestaurantStatus::SUSPENDED),
+            'paid' => $live($query)->whereHas('subscriptions', $validPaid),
+            'trial' => $live($query)->whereHas('subscriptions', $valid)->whereDoesntHave('subscriptions', $validPaid),
+            'expired' => $live($query)->whereDoesntHave('subscriptions', $valid),
+            default => $query,
+        };
+    }
+
     public function scopeCanAcceptOrders($query)
     {
         return $query->where('status', RestaurantStatus::ACTIVE)
@@ -513,7 +550,67 @@ class Restaurant extends Model
         if (!$this->subscription_ends_at) {
             return null;
         }
-        return max(0, now()->diffInDays($this->subscription_ends_at, false));
+        return \App\Support\Days::left($this->subscription_ends_at);
+    }
+
+    /**
+     * État réel affiché dans le back-office (et non restaurants.status, qui reste « active »
+     * après la fin d'un essai ou d'un abonnement). Même définition que scopeBillingState().
+     * Charger la relation subscriptions au préalable pour une liste (sinon 1 requête).
+     *
+     * @return array{key: string, label: string, detail: ?string}
+     */
+    public function billingStatus(): array
+    {
+        $state = fn (string $key, ?string $detail = null) => ['key' => $key, 'label' => self::BILLING_STATES[$key], 'detail' => $detail];
+
+        if ($this->status === RestaurantStatus::PENDING) {
+            return $state('pending');
+        }
+
+        $subscriptions = $this->relationLoaded('subscriptions')
+            ? $this->subscriptions
+            : $this->subscriptions()->withoutGlobalScope('restaurant')->get();
+
+        $pendingPayment = $subscriptions
+            ->filter(fn ($s) => $s->status === SubscriptionStatus::PENDING && (int) $s->amount_paid > 0)
+            ->sortByDesc('id')
+            ->first();
+        $notes = $pendingPayment
+            ? ['paiement en attente : ' . number_format((int) $pendingPayment->amount_paid, 0, ',', ' ') . ' F']
+            : [];
+
+        if ($this->status === RestaurantStatus::SUSPENDED) {
+            return $state('blocked', implode(' · ', array_merge(['suspendu par l\'admin'], $notes)));
+        }
+
+        $valid = $subscriptions
+            ->filter(fn ($s) => in_array($s->status, [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIAL], true)
+                && $s->ends_at && $s->ends_at->isFuture());
+        $paid = $valid->filter(fn ($s) => $s->status === SubscriptionStatus::ACTIVE && !$s->is_trial)
+            ->sortByDesc(fn ($s) => $s->ends_at->getTimestamp())->first();
+        $current = $paid ?? $valid->sortByDesc(fn ($s) => $s->ends_at->getTimestamp())->first();
+
+        if ($current) {
+            if ($this->orders_blocked) {
+                $notes[] = 'commandes bloquées';
+            }
+
+            return $state($paid ? 'paid' : 'trial', implode(' · ', array_merge(
+                ["jusqu'au " . $current->ends_at->format('d/m/Y')],
+                $notes
+            )));
+        }
+
+        $lastEnd = $subscriptions->filter(fn ($s) => $s->ends_at !== null
+                && in_array($s->status, [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIAL, SubscriptionStatus::EXPIRED], true))
+            ->max('ends_at');
+        $since = $lastEnd ? 'depuis le ' . \Carbon\Carbon::parse($lastEnd)->format('d/m/Y') : 'aucun abonnement';
+        if ($this->orders_blocked) {
+            $notes[] = 'commandes bloquées';
+        }
+
+        return $state('expired', implode(' · ', array_merge([$since], $notes)));
     }
 
     public function getPublicUrlAttribute(): string

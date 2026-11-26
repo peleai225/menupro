@@ -15,26 +15,24 @@
                 @endif
                 <h1 class="text-2xl font-bold" style="color:var(--sa-fg);">{{ $restaurant->name }}</h1>
                 @php
-                    $sv = $restaurant->status->value;
+                    // État réel (essai / payé / expiré / bloqué), pas restaurants.status
+                    $billing = $restaurant->billingStatus();
                     $statusBadgeClass = [
-                        'active'    => 'badge bg-emerald-50 text-emerald-700 border border-emerald-200',
-                        'pending'   => 'badge bg-amber-50 text-amber-700 border border-amber-200',
-                        'suspended' => 'badge bg-red-50 text-red-700 border border-red-200',
-                        'expired'   => 'badge',
-                    ][$sv] ?? 'badge';
-                    $statusBadgeStyle = in_array($sv, ['active', 'pending', 'suspended'])
-                        ? ''
-                        : 'background:var(--sa-muted);color:var(--sa-muted-fg);';
-                    $statusLabels = [
-                        'active'    => 'Actif',
-                        'pending'   => 'En attente',
-                        'suspended' => 'Suspendu',
-                        'expired'   => 'Expiré',
-                    ];
+                        'paid'    => 'badge bg-emerald-50 text-emerald-700 border border-emerald-200',
+                        'trial'   => 'badge bg-blue-50 text-blue-700 border border-blue-200',
+                        'pending' => 'badge bg-amber-50 text-amber-700 border border-amber-200',
+                        'blocked' => 'badge bg-red-50 text-red-700 border border-red-200',
+                    ][$billing['key']] ?? 'badge';
+                    $statusBadgeStyle = $billing['key'] === 'expired'
+                        ? 'background:var(--sa-muted);color:var(--sa-muted-fg);'
+                        : '';
                 @endphp
-                <span class="{{ $statusBadgeClass }}" style="{{ $statusBadgeStyle }}">
-                    {{ $statusLabels[$sv] ?? $sv }}
+                <span class="{{ $statusBadgeClass }}" style="{{ $statusBadgeStyle }}" @if($billing['detail']) title="{{ $billing['detail'] }}" @endif>
+                    {{ $billing['label'] }}
                 </span>
+                @if($billing['detail'])
+                    <span class="text-sm" style="color:var(--sa-muted-fg);">{{ $billing['detail'] }}</span>
+                @endif
                 @if($restaurant->is_demo)
                     <span class="badge bg-purple-50 text-purple-700 border border-purple-200">
                         <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">

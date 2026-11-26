@@ -7,7 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Restaurant;
 use App\Models\Subscription;
+use App\Services\ManualSubscriptionPayment;
 use App\Services\PlatformMetrics;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,11 @@ class SubscriptionController extends Controller
         // Filters
         if ($request->filled('status')) {
             $query->where('status', $request->status);
+        }
+
+        // Paiements bloqués / à valider : en attente avec un montant à encaisser
+        if ($request->boolean('a_valider')) {
+            $query->where('status', SubscriptionStatus::PENDING)->where('amount_paid', '>', 0);
         }
 
         if ($request->filled('plan')) {
@@ -158,6 +165,36 @@ class SubscriptionController extends Controller
             'subscription',
             'paymentHistory'
         ));
+    }
+
+    /**
+     * Valide un paiement reçu hors Jeko (transfert Wave / Orange Money déclaré par le
+     * commerçant, ou paiement Jeko confirmé côté Jeko mais jamais notifié par webhook).
+     */
+    public function validatePayment(Request $request, Subscription $subscription, ManualSubscriptionPayment $manual): RedirectResponse
+    {
+        $data = $request->validate(['transaction_ref' => ['nullable', 'string', 'max:80']]);
+
+        if (!$manual->canValidate($subscription)) {
+            return back()->with('error', 'Seul un abonnement en attente de paiement (montant > 0) peut être validé.');
+        }
+
+        $manual->validate($subscription, $request->user(), $data['transaction_ref'] ?? null);
+
+        return back()->with('success', 'Paiement validé : abonnement actif jusqu\'au ' . $subscription->fresh()->ends_at->format('d/m/Y') . '.');
+    }
+
+    public function rejectPayment(Request $request, Subscription $subscription, ManualSubscriptionPayment $manual): RedirectResponse
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+
+        if (!ManualSubscriptionPayment::isDeclared($subscription)) {
+            return back()->with('error', 'Aucune déclaration de paiement manuel à refuser.');
+        }
+
+        $manual->reject($subscription, $request->user(), $data['reason'] ?? null);
+
+        return back()->with('success', 'Déclaration refusée : l\'abonnement reste en attente de paiement.');
     }
 
     /**

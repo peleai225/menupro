@@ -524,12 +524,25 @@ class JekoGateway implements PaymentGatewayInterface
      */
     public function verifyWebhookSignature(string $rawPayload, string $signatureHeader): bool
     {
-        if (empty($this->webhookSecret) || empty($signatureHeader)) {
+        // Tolère « sha256=<hex> », les majuscules et les espaces : un simple écart de format
+        // rejetait le webhook (401) et l'abonnement payé restait « En attente ».
+        $signature = strtolower(trim($signatureHeader));
+        if (str_starts_with($signature, 'sha256=')) {
+            $signature = substr($signature, 7);
+        }
+
+        if (empty($this->webhookSecret) || $signature === '') {
             return false;
         }
 
         $expected = hash_hmac('sha256', $rawPayload, $this->webhookSecret);
 
-        return hash_equals($expected, $signatureHeader);
+        return hash_equals($expected, $signature);
+    }
+
+    /** Pour les journaux de diagnostic (jamais la valeur du secret). */
+    public function hasWebhookSecret(): bool
+    {
+        return !empty($this->webhookSecret);
     }
 }

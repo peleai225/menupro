@@ -72,6 +72,55 @@
                         <span x-text="loading ? 'Redirection vers Jeko…' : 'Reprendre le paiement'">Reprendre le paiement</span>
                     </button>
                 </form>
+
+                {{-- Secours : transfert Wave / Orange Money vers MenuPro, validé par l'équipe --}}
+                @php
+                    $manualPayment = app(\App\Services\ManualSubscriptionPayment::class);
+                    $manualInfo = $pendingSubscription->payment_metadata['manual'] ?? null;
+                    $manualStatus = $manualInfo['status'] ?? null;
+                @endphp
+                @if($manualStatus === 'declared')
+                    <p id="paiement-manuel" class="mt-4 p-3 rounded-xl bg-white border border-amber-200 text-sm text-amber-900">
+                        <strong>Transfert déclaré, en cours de vérification.</strong>
+                        {{ \App\Services\ManualSubscriptionPayment::OPERATORS[$manualInfo['operator'] ?? ''] ?? '' }} · réf. {{ $manualInfo['transaction_ref'] ?? '' }}.
+                        Votre abonnement sera activé dès la validation par l'équipe MenuPro.
+                    </p>
+                @elseif($manualPayment->isAvailable())
+                    <details id="paiement-manuel" class="mt-4 rounded-xl bg-white border border-amber-200" @if(session('info') || $manualStatus === 'rejected' || $errors->hasAny(['manual_operator', 'payer_phone', 'transaction_ref'])) open @endif>
+                        <summary class="cursor-pointer min-h-[44px] px-4 py-3 text-sm font-semibold text-amber-900">Le paiement ne passe pas ? Payez par transfert Wave ou Orange Money</summary>
+                        <div class="px-4 pb-4 text-sm text-neutral-700 space-y-3">
+                            @if($manualStatus === 'rejected')
+                                <p class="p-3 rounded-lg bg-red-50 text-red-700">Votre précédente déclaration n'a pas été retrouvée{{ !empty($manualInfo['reject_reason']) ? ' : ' . $manualInfo['reject_reason'] : '' }}. Vérifiez la référence et déclarez à nouveau.</p>
+                            @endif
+                            <ol class="list-decimal pl-5 space-y-1">
+                                <li>Envoyez <strong>{{ number_format($pendingSubscription->amount_paid, 0, ',', ' ') }} F</strong> à {{ $manualPayment->holder() }} :
+                                    @foreach($manualPayment->receivingAccounts() as $account)
+                                        <span class="whitespace-nowrap"><strong>{{ $account['label'] }}</strong> {{ $account['number'] }}</span>@if(!$loop->last) ou @endif
+                                    @endforeach
+                                </li>
+                                <li>Motif : <strong class="font-mono">{{ \App\Services\ManualSubscriptionPayment::transferReference($pendingSubscription) }}</strong></li>
+                                <li>Déclarez le transfert ci-dessous avec la référence reçue par SMS.</li>
+                            </ol>
+                            <form method="POST" action="{{ route('restaurant.subscription.manual', $pendingSubscription) }}" class="grid gap-2 sm:grid-cols-3">
+                                @csrf
+                                <label class="sr-only" for="manual_operator">Opérateur</label>
+                                <select id="manual_operator" name="manual_operator" required class="min-h-[44px] rounded-xl border-neutral-300 text-sm">
+                                    @foreach($manualPayment->receivingAccounts() as $key => $account)
+                                        <option value="{{ $key }}" @selected(old('manual_operator') === $key)>{{ $account['label'] }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="sr-only" for="payer_phone">Numéro qui a payé</label>
+                                <input id="payer_phone" name="payer_phone" type="tel" inputmode="tel" required maxlength="30" value="{{ old('payer_phone', $restaurant->phone) }}" placeholder="Numéro qui a payé" class="min-h-[44px] rounded-xl border-neutral-300 text-sm">
+                                <label class="sr-only" for="transaction_ref">Référence de la transaction</label>
+                                <input id="transaction_ref" name="transaction_ref" required maxlength="80" value="{{ old('transaction_ref') }}" placeholder="Référence (SMS)" class="min-h-[44px] rounded-xl border-neutral-300 text-sm">
+                                @foreach(['manual_operator', 'payer_phone', 'transaction_ref'] as $field)
+                                    @error($field)<p class="sm:col-span-3 text-sm text-red-700">{{ $message }}</p>@enderror
+                                @endforeach
+                                <button type="submit" class="sm:col-span-3 min-h-[44px] rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold">J'ai payé, déclarer mon transfert</button>
+                            </form>
+                        </div>
+                    </details>
+                @endif
             </div>
         </div>
     @endif
@@ -236,6 +285,13 @@
                         @if($isTrial) Activer @elseif($isActive) Renouveler @else Réactiver @endif — payer par Mobile Money
                     </span>
                 </button>
+                @if(app(\App\Services\ManualSubscriptionPayment::class)->isAvailable())
+                    {{-- Le bouton qui soumet passe en dernier : payment_gateway=manual l'emporte sur le champ caché --}}
+                    <button type="submit" name="payment_gateway" value="manual"
+                            class="w-full min-h-[44px] text-sm font-semibold text-neutral-700 underline underline-offset-4">
+                        Ou payer par transfert Wave / Orange Money (validé par l'équipe)
+                    </button>
+                @endif
                 <p id="payment-stalled-hint" hidden class="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
                     La page de paiement ne s'est pas ouverte. Vérifiez votre connexion internet puis appuyez à nouveau sur le bouton.
                 </p>
@@ -400,6 +456,14 @@
                                 @endif
                                 </span>
                             </button>
+                            @if(app(\App\Services\ManualSubscriptionPayment::class)->isAvailable())
+                                <button type="submit" name="payment_gateway" value="manual"
+                                        {{-- pas de « loading » ici : un bouton désactivé au submit n'envoie pas sa valeur --}}
+                                        x-bind:disabled="!quotes['{{ $plan->slug }}'][period]"
+                                        class="mt-2 w-full min-h-[44px] text-xs font-semibold text-neutral-600 underline underline-offset-4 disabled:opacity-40">
+                                    Ou payer par transfert Wave / Orange Money
+                                </button>
+                            @endif
                         @endif
                     </form>
                     @endif
