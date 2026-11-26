@@ -40,7 +40,7 @@ class RestaurantController extends Controller
             ->with('activeSubscription');
 
         if ($request->filled('city')) {
-            $query->where('city', $request->city);
+            $query->inCity($request->city); // insensible à la casse, aux accents et aux tirets
         }
 
         if ($request->filled('category')) {
@@ -126,7 +126,7 @@ class RestaurantController extends Controller
             ->whereHas('restaurant', function ($q) use ($request) {
                 $q->showcasable()->where('is_on_platform', true);
                 if ($request->filled('city')) {
-                    $q->where('city', $request->city);
+                    $q->inCity($request->city);
                 }
                 if ($request->filled('type')) {
                     $q->ofBusinessType($request->type);

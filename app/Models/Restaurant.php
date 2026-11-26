@@ -137,6 +137,13 @@ class Restaurant extends Model
                 $restaurant->kitchen_token = \Illuminate\Support\Str::random(48);
             }
         });
+
+        // Variantes de noms de ville du filtre de l'app (scopeInCity) : à jour tout de suite
+        static::saved(function (Restaurant $restaurant) {
+            if ($restaurant->wasRecentlyCreated || $restaurant->wasChanged('city')) {
+                \Illuminate\Support\Facades\Cache::forget('restaurants:city-variants');
+            }
+        });
     }
 
     // =========================================================================
@@ -335,6 +342,38 @@ class Restaurant extends Model
             ->where('slug', '!=', '')
             ->whereNotIn('slug', config('vitrine.hidden_restaurant_slugs', []))
             ->whereHas('dishes', fn ($q) => $q->where('is_active', true));
+    }
+
+    /**
+     * Nom de ville comparable : sans accents, minuscules, tirets et espaces multiples
+     * normalisés (« San-Pédro » = « san pedro » = « SAN PEDRO »).
+     */
+    public static function normalizeCity(?string $city): string
+    {
+        $ascii = \Illuminate\Support\Str::ascii((string) $city);
+
+        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', strtolower($ascii)));
+    }
+
+    /**
+     * Commerces d'une ville, insensible à la casse, aux accents et aux tirets (filtre de
+     * l'app client). Indépendant de la collation de la base : on résout les variantes
+     * réellement saisies par les commerçants, puis on filtre dessus (index utilisable).
+     */
+    public function scopeInCity($query, ?string $city)
+    {
+        $target = self::normalizeCity($city);
+        if ($target === '') {
+            return $query;
+        }
+
+        $variants = \Illuminate\Support\Facades\Cache::remember('restaurants:city-variants', 60, fn () => static::query()
+            ->whereNotNull('city')->where('city', '!=', '')
+            ->distinct()->pluck('city')->all());
+
+        $matching = array_values(array_filter($variants, fn ($c) => self::normalizeCity($c) === $target));
+
+        return $matching ? $query->whereIn('city', $matching) : $query->whereRaw('1 = 0');
     }
 
     /** Libellés des états réels d'abonnement (back-office). */
