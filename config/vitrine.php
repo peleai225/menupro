@@ -55,6 +55,17 @@ return [
     ],
 
     /*
+    | Villes proposées dans l'app client (app.menupro.ci). L'app n'affiche que celles où au
+    | moins un livreur validé et actif est inscrit (GET /api/v1/restaurants/cities) : l'app
+    | ne fait que de la livraison, une ville sans livreur ne servirait qu'à des commandes
+    | impossibles à livrer.
+    */
+    'app_cities' => [
+        'Abidjan', 'Daloa', 'Bouaké', 'Yamoussoukro', 'San-Pédro',
+        'Man', 'Korhogo', 'Gagnoa', 'Divo', 'Abengourou',
+    ],
+
+    /*
     | Commerces de test : jamais montrés au public (sitemap, « Déjà en ligne », app.menupro.ci).
     | Les commerces is_demo et ceux sans aucun plat actif sont aussi masqués (Restaurant::scopeShowcasable).
     | Ajout sans déploiement de code : HIDDEN_RESTAURANT_SLUGS=slug1,slug2

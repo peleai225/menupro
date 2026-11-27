@@ -280,6 +280,8 @@ Route::prefix('v1')
             Route::get('/nearby',                 [RestaurantController::class, 'nearby'])->name('nearby');
             Route::get('/categories',             [RestaurantController::class, 'categories'])->name('categories');
             Route::get('/featured-dishes',        [RestaurantController::class, 'featuredDishes'])->name('featured-dishes');
+            // Villes de l'app + présence d'un livreur actif (avant /{id})
+            Route::get('/cities',                 [RestaurantController::class, 'cities'])->name('cities');
             Route::get('/{id}',                   [RestaurantController::class, 'show'])->name('show');
             Route::get('/{id}/menu',              [RestaurantController::class, 'menu'])->name('menu');
             Route::get('/{id}/delivery-estimate', [RestaurantController::class, 'estimateDelivery'])->name('delivery-estimate');

@@ -84,6 +84,31 @@ class RestaurantController extends Controller
     }
 
     /**
+     * Villes de l'app client, avec `has_delivery` = au moins un livreur validé et actif
+     * inscrit dans cette ville (comparaison sans casse ni accents). L'app masque les villes
+     * sans livreur : elle ne propose que la livraison.
+     */
+    public function cities(): JsonResponse
+    {
+        $driverCities = \Illuminate\Support\Facades\Cache::remember('api:driver-cities', 300, fn () => \App\Models\DeliveryDriver::query()
+            ->where('verification_status', 'approved')
+            ->where('is_active', true)
+            ->whereNotNull('city')
+            ->distinct()
+            ->pluck('city')
+            ->map(fn ($c) => Restaurant::normalizeCity($c))
+            ->unique()
+            ->all());
+
+        $data = collect(config('vitrine.app_cities', []))->map(fn (string $name) => [
+            'name' => $name,
+            'has_delivery' => in_array(Restaurant::normalizeCity($name), $driverCities, true),
+        ])->values();
+
+        return response()->json(['data' => $data]);
+    }
+
+    /**
      * Catégories plateforme actives avec nombre d'établissements.
      */
     public function categories(): JsonResponse
