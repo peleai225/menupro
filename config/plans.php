@@ -26,6 +26,10 @@ return [
         'reduced_plans' => ['pro', 'gold'],
     ],
 
+    // Fin d'essai / d'abonnement non renouvelé : les commandes en ligne restent ouvertes N jours
+    // (bandeau « abonnement à renouveler » côté commerçant), puis sont suspendues jusqu'au paiement.
+    'order_grace_days' => (int) env('PLAN_ORDER_GRACE_DAYS', 3),
+
     // Quota mensuel « souple » : paliers (en % du quota) déclenchant UNE notification par mois.
     // Aucune commande client n'est jamais bloquée.
     'order_quota_alert_thresholds' => [80, 100],

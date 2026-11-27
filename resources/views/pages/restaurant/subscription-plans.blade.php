@@ -57,7 +57,7 @@
 
     <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-sm text-emerald-800">
         <strong>Livraison incluse</strong> — commission de 12 % uniquement sur les commandes livrées (10 % avec le plan Pro).
-        <strong>Aucune commande n'est jamais bloquée</strong>, même au-delà du nombre de commandes prévu par votre plan.
+        <strong>Le nombre de commandes n'est jamais plafonné</strong>, même au-delà du nombre de commandes prévu par votre plan.
     </div>
 
     <!-- Billing period selector -->

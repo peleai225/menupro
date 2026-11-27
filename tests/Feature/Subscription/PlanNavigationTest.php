@@ -106,13 +106,21 @@ class PlanNavigationTest extends PricingGridTestCase
             ->assertDontSee('data-nav="analytics"', false)
             ->assertSee('Renouvelez pour réactiver');
 
-        // Fin d'abonnement atteinte avant le passage du job d'expiration : même accès limité
-        $notYetFlagged = $this->subscribedRestaurant('stand', ['subscription_ends_at' => now()->subHour()], [
-            'ends_at' => now()->subHour(),
+        // Fin d'abonnement dépassée (période de grâce finie) avant le passage du job d'expiration :
+        // même accès limité
+        $graceOver = (int) config('plans.order_grace_days') + 1;
+        $notYetFlagged = $this->subscribedRestaurant('stand', ['subscription_ends_at' => now()->subDays($graceOver)], [
+            'ends_at' => now()->subDays($graceOver),
         ]);
         $owner = $this->adminOf($notYetFlagged);
         $this->actingAs($owner)->get(route('restaurant.plats.index'))->assertRedirect(route('restaurant.subscription'));
         $this->actingAs($owner)->get(route('restaurant.settings'))->assertOk();
+
+        // Échéance d'il y a 1 heure : période de grâce, tableau de bord encore ouvert
+        $inGrace = $this->subscribedRestaurant('stand', ['subscription_ends_at' => now()->subHour()], [
+            'ends_at' => now()->subHour(),
+        ]);
+        $this->actingAs($this->adminOf($inGrace))->get(route('restaurant.plats.index'))->assertOk();
     }
 
     public function test_employee_of_an_expired_restaurant_is_not_stuck_in_a_redirect_loop(): void

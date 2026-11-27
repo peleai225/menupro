@@ -10,7 +10,7 @@
     $rate = G::commission();
     $reducedRate = G::reducedCommission();
 @endphp
-<x-layouts.public title="Tarifs" description="Tarifs MenuPro : à partir de {{ $fmt($standWeekly) }} F/semaine. Restaurants, maquis, stands et boutiques. Livraison incluse, aucune commande jamais bloquée. Essai gratuit {{ $trialDays }} jours.">
+<x-layouts.public title="Tarifs" description="Tarifs MenuPro : à partir de {{ $fmt($standWeekly) }} F/semaine. Restaurants, maquis, stands et boutiques. Livraison incluse, sans plafond de commandes. Essai gratuit {{ $trialDays }} jours.">
     @push('head')
     <script type="application/ld+json">
     {
@@ -117,7 +117,7 @@
             <p class="vt-lead mt-5">Du stand de rue au complexe hôtelier, en passant par la boutique de quartier. Dès {{ $fmt($standWeekly) }} F la semaine, livraison incluse.</p>
             <ul class="vt-checks-soft mt-7 grid gap-2.5 text-left max-w-md mx-auto md:max-w-none md:flex md:flex-wrap md:justify-center md:gap-x-7 text-[0.9375rem] font-semibold">
                 <li>Livraison incluse — commission de {{ $rate }} uniquement sur les commandes livrées</li>
-                <li>{{ "Aucune commande n'est jamais bloquée" }}</li>
+                <li>Pas de plafond de commandes. Sans renouvellement, commandes ouvertes encore {{ (int) config('plans.order_grace_days', 3) }} jours</li>
                 <li>{{ $trialDays }} jours d'essai avec toutes les fonctions Pro</li>
             </ul>
 

@@ -69,10 +69,14 @@ class ProcessTrialExpiration implements ShouldQueue
             $this->expireTrial($subscription);
         }
 
+        // Fin de la période de grâce : commandes en ligne suspendues
+        $blocked = app(\App\Services\OrderGracePeriod::class)->blockExpired();
+
         Log::info('[Trial] Processed trials', [
             'expiring' => $expiringTrials->count(),
             'expiring_tomorrow' => $trialsExpiringTomorrow->count(),
             'expired' => $expiredTrials->count(),
+            'blocked_after_grace' => $blocked,
         ]);
     }
 
@@ -126,10 +130,8 @@ class ProcessTrialExpiration implements ShouldQueue
             return;
         }
 
-        // Block restaurant orders
-        $restaurant->update([
-            'orders_blocked' => true,
-        ]);
+        // Pas de blocage à l'échéance : période de grâce (plans.order_grace_days), puis
+        // OrderGracePeriod::blockExpired() suspend les commandes en ligne.
 
         // Send expiration notification
         $restaurant->users()

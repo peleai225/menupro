@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Enums\RestaurantStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Restaurant;
 use App\Models\Subscription;
@@ -37,6 +36,10 @@ class ProcessSubscriptionExpiration implements ShouldQueue
         }
 
         Log::info("Processed {$expiredSubscriptions->count()} expired subscriptions.");
+
+        // Fin de la période de grâce : commandes en ligne suspendues
+        $blocked = app(\App\Services\OrderGracePeriod::class)->blockExpired();
+        Log::info("Grace period over for {$blocked} restaurant(s).");
     }
 
     /**
@@ -71,11 +74,8 @@ class ProcessSubscriptionExpiration implements ShouldQueue
                 return;
             }
 
-            // Update restaurant status
-            $restaurant->update([
-                'status' => RestaurantStatus::EXPIRED,
-                'orders_blocked' => true,
-            ]);
+            // Pas de blocage à l'échéance : période de grâce (plans.order_grace_days), puis
+            // OrderGracePeriod::blockExpired() suspend les commandes et passe en EXPIRED.
 
             // Send notification if not already sent
             if (!$subscription->expired_notification_sent_at && $restaurant->owner) {

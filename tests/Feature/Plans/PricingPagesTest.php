@@ -14,7 +14,7 @@ class PricingPagesTest extends PricingGridTestCase
         $this->get(route('pricing'))
             ->assertOk()
             ->assertSee('Livraison incluse — commission de 12 % uniquement sur les commandes livrées')
-            ->assertSee("Aucune commande n'est jamais bloquée")
+            ->assertSee('Pas de plafond de commandes')
             ->assertSee('1 500 F / semaine')
             ->assertSee('Sur devis')
             ->assertSee('30 000');

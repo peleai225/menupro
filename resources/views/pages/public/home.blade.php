@@ -260,7 +260,7 @@
 <section id="pricing" class="vt-section scroll-mt-16">
     <div class="vt-wrap">
         <h2 class="vt-h2">Un prix fixe. Livraison incluse.</h2>
-        <p class="vt-lead mt-4">{{ $rate }} uniquement sur les commandes livrées ({{ $reducedRate }} en Pro). Aucune commande n'est jamais bloquée.</p>
+        <p class="vt-lead mt-4">{{ $rate }} uniquement sur les commandes livrées ({{ $reducedRate }} en Pro). Pas de plafond de commandes.</p>
 
         <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach($homePlans as $slug => $card)

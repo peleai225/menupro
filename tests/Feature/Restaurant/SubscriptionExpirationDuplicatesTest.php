@@ -54,8 +54,9 @@ class SubscriptionExpirationDuplicatesTest extends TestCase
         $orphan = $this->subscription($deleted, $plan, now()->subDays(2));
         $deleted->delete(); // soft delete
 
-        $alive = Restaurant::factory()->create(['orders_blocked' => false]);
-        $this->subscription($alive, $plan, now()->subDay());
+        // Échéance au-delà de la période de grâce (plans.order_grace_days) : bloqué par le job
+        $alive = Restaurant::factory()->create(['orders_blocked' => false, 'subscription_ends_at' => now()->subDays(5)]);
+        $this->subscription($alive, $plan, now()->subDays(5));
 
         // Avant : « Attempt to read property "id" on null » sur l'abonnement orphelin
         (new ProcessSubscriptionExpiration())->handle();
@@ -68,15 +69,22 @@ class SubscriptionExpirationDuplicatesTest extends TestCase
         $this->assertTrue((bool) $alive->fresh()->orders_blocked);
     }
 
-    public function test_restaurant_without_valid_subscription_is_still_blocked(): void
+    public function test_restaurant_without_valid_subscription_is_blocked_after_the_grace_period(): void
     {
         $plan = Plan::factory()->create();
-        $restaurant = Restaurant::factory()->create(['orders_blocked' => false]);
+        $restaurant = Restaurant::factory()->create(['orders_blocked' => false, 'subscription_ends_at' => now()->subDay()]);
 
-        $this->subscription($restaurant, $plan, now()->subDays(1));
+        $this->subscription($restaurant, $plan, now()->subDay());
 
+        // Échu hier : période de grâce, les commandes passent encore
         (new ProcessSubscriptionExpiration())->handle();
+        $this->assertFalse((bool) $restaurant->fresh()->orders_blocked);
 
-        $this->assertTrue((bool) $restaurant->fresh()->orders_blocked);
+        // Période de grâce écoulée : commandes suspendues, commerce payant passé en EXPIRED
+        $this->travel((int) config('plans.order_grace_days'))->days();
+        (new ProcessSubscriptionExpiration())->handle();
+        $restaurant->refresh();
+        $this->assertTrue((bool) $restaurant->orders_blocked);
+        $this->assertSame(\App\Enums\RestaurantStatus::EXPIRED, $restaurant->status);
     }
 }

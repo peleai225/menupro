@@ -15,7 +15,7 @@
                     @if($over) — quota dépassé @endif
                 </p>
                 <p class="text-sm text-neutral-600 mt-0.5">
-                    Aucune commande n'est jamais bloquée : vos clients continuent de commander normalement.
+                    Le nombre de commandes n'est pas plafonné : vos clients continuent de commander normalement.
                     {{ $over ? 'Votre activité grandit, passez au plan supérieur.' : 'Pensez au plan supérieur pour suivre votre croissance.' }}
                 </p>
             </div>

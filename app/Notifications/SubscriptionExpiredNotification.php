@@ -30,7 +30,9 @@ class SubscriptionExpiredNotification extends Notification implements ShouldQueu
             ->subject('⚠️ Votre abonnement MenuPro a expiré')
             ->greeting("Bonjour {$notifiable->first_name},")
             ->line("Votre abonnement au plan **{$plan->name}** pour le restaurant **{$restaurant->name}** a expiré.")
-            ->line('Votre restaurant est maintenant suspendu et ne peut plus accepter de commandes.')
+            ->line('Vos clients peuvent encore commander pendant ' . (int) config('plans.order_grace_days', 3) . ' jours'
+                . ($restaurant->orderGraceEndsAt() ? ', jusqu\'au ' . $restaurant->orderGraceEndsAt()->format('d/m/Y') : '')
+                . '. Ensuite, les commandes en ligne seront suspendues.')
             ->line('Pour réactiver votre restaurant, veuillez renouveler votre abonnement.')
             ->action('Renouveler maintenant', route('restaurant.subscription'))
             ->line('Si vous avez des questions, n\'hésitez pas à nous contacter.')

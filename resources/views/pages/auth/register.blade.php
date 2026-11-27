@@ -297,7 +297,7 @@
                                         </button>
                                     @endforeach
                                 </div>
-                                <p class="mt-3 vt-hint">Commandes jamais bloquées, quel que soit le plan.</p>
+                                <p class="mt-3 vt-hint">Pas de plafond de commandes, quel que soit le plan.</p>
                             </fieldset>
                         @else
                             @php $p = $group['plans'][0]; @endphp
@@ -385,7 +385,7 @@
                     </button>
                 </div>
 
-                <p class="mt-4 text-center vt-hint">{{ config('plans.trial_days') }} jours gratuits, sans carte bancaire. Aucune commande n'est jamais bloquée.</p>
+                <p class="mt-4 text-center vt-hint">{{ config('plans.trial_days') }} jours gratuits, sans carte bancaire. Pas de plafond de commandes.</p>
             </section>
         </form>
 

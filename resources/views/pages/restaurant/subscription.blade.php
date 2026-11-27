@@ -241,7 +241,7 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="text-xs text-neutral-500 mt-3">Livraison incluse — commission de 12 % uniquement sur les commandes livrées. Aucune commande n'est jamais bloquée.</p>
+            <p class="text-xs text-neutral-500 mt-3">Livraison incluse — commission de 12 % uniquement sur les commandes livrées. Pas de plafond de commandes.</p>
 
             <div class="mt-4">@include('partials.plan-pack', ['slug' => $standPlan->slug, 'compact' => true])</div>
             @php $standSetupFee = $restaurant->setupFeeDueFor($standPlan); @endphp
@@ -348,7 +348,7 @@
         {{-- Grille des plans --}}
         <div class="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
             <strong>Livraison incluse</strong> — commission de 12 % uniquement sur les commandes livrées (10 % avec Pro).
-            <strong>Aucune commande n'est jamais bloquée.</strong>
+            <strong>Pas de plafond de commandes.</strong>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
             @foreach($plans as $plan)
@@ -544,7 +544,7 @@
                     @endif
                     @endif
                     @if($u['soft'])
-                        <p class="text-[10px] text-neutral-500 mt-1">Indicatif : aucune commande n'est jamais bloquée</p>
+                        <p class="text-[10px] text-neutral-500 mt-1">Indicatif : pas de plafond de commandes</p>
                     @endif
                 </div>
             @endforeach

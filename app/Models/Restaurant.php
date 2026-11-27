@@ -618,6 +618,31 @@ class Restaurant extends Model
         return \App\Support\Days::left($this->subscription_ends_at);
     }
 
+    /** Fin de la période de grâce des commandes après l'échéance (null si pas d'échéance). */
+    public function orderGraceEndsAt(): ?\Carbon\Carbon
+    {
+        return $this->subscription_ends_at?->copy()->addDays((int) config('plans.order_grace_days', 3));
+    }
+
+    /**
+     * Essai / abonnement échu depuis moins de N jours (plans.order_grace_days) et pas encore
+     * renouvelé : les commandes passent, le commerçant voit « abonnement à renouveler ».
+     */
+    public function isInOrderGracePeriod(): bool
+    {
+        if (!$this->subscription_ends_at || $this->subscription_ends_at->isFuture()) {
+            return false;
+        }
+
+        $hasValid = Subscription::withoutGlobalScopes()
+            ->where('restaurant_id', $this->id)
+            ->whereIn('status', [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIAL])
+            ->where('ends_at', '>', now())
+            ->exists();
+
+        return !$hasValid && $this->orderGraceEndsAt()->isFuture();
+    }
+
     /**
      * État réel affiché dans le back-office (et non restaurants.status, qui reste « active »
      * après la fin d'un essai ou d'un abonnement). Même définition que scopeBillingState().

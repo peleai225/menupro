@@ -25,6 +25,8 @@
     $isAccessLimited = $accessState === \App\Services\PlanLimiter::ACCESS_LIMITED;
     $trialDaysLeft = $accessState === \App\Services\PlanLimiter::ACCESS_TRIAL ? $navLimiter->trialDaysLeft() : null;
     $pendingPayment = $isAccessLimited ? $navLimiter->pendingSubscription() : null;
+    // Échéance passée, période de grâce en cours : commandes ouvertes, bandeau « à renouveler »
+    $inOrderGrace = $restaurant && !$isAccessLimited && $restaurant->isInOrderGracePeriod();
 
     $hasStock = $navOpen->has('stock-daily');
     $planName = $restaurant?->effectivePlan()?->slug ?? 'essentiel';
@@ -327,6 +329,16 @@
                         </div>
                         @if($isAdmin && !request()->routeIs('restaurant.subscription'))
                             <a href="{{ route('restaurant.subscription') }}" class="inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shrink-0">Renouveler maintenant</a>
+                        @endif
+                    </div>
+                @elseif($inOrderGrace)
+                    <div class="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 sm:p-4" role="alert" data-subscription-banner="grace">
+                        <p class="flex-1 text-sm text-amber-900">
+                            <strong>Abonnement à renouveler.</strong>
+                            Vos clients peuvent encore commander jusqu'au {{ $restaurant->orderGraceEndsAt()->format('d/m/Y à H:i') }}. Ensuite, les commandes en ligne seront suspendues jusqu'au paiement.
+                        </p>
+                        @if($isAdmin && !request()->routeIs('restaurant.subscription*'))
+                            <a href="{{ route('restaurant.subscription') }}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold shrink-0">Renouveler maintenant</a>
                         @endif
                     </div>
                 @elseif($trialDaysLeft !== null)

@@ -226,6 +226,12 @@ class PlanLimiter
             return true;
         }
 
+        // Période de grâce après l'échéance : tableau de bord ouvert (les commandes arrivent
+        // encore), bandeau « abonnement à renouveler » dans le layout
+        if ($this->restaurant->isInOrderGracePeriod()) {
+            return false;
+        }
+
         return $this->restaurant->is_subscription_expired && !$this->hasValidSubscription();
     }
 
