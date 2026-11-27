@@ -90,9 +90,14 @@ class PlatformTest extends TestCase
         $subscription->refresh();
         $restaurant->refresh();
 
-        // Vérifier que l'essai est expiré
+        // Vérifier que l'essai est expiré ; commandes encore ouvertes (période de grâce)
         $this->assertEquals(SubscriptionStatus::EXPIRED, $subscription->status);
-        $this->assertTrue($restaurant->orders_blocked);
+        $this->assertFalse($restaurant->orders_blocked);
+
+        // Période de grâce écoulée (plans.order_grace_days) : commandes bloquées
+        $this->travel((int) config('plans.order_grace_days'))->days();
+        (new \App\Jobs\ProcessTrialExpiration())->handle();
+        $this->assertTrue($restaurant->fresh()->orders_blocked);
     }
 
     /**
