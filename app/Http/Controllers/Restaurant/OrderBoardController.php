@@ -21,10 +21,11 @@ class OrderBoardController extends Controller
         // Get orders grouped by status
         $ordersByStatus = $this->getOrdersByStatus($restaurant->id, $request);
 
-        // Stats — single query
-        $stats = \Illuminate\Support\Facades\DB::table('orders')
+        // Stats — single query. Tableau : la vue lit $stats['pending'] (first() renvoie un objet).
+        // Date du jour liée en paramètre plutôt que CURDATE() (propre à MySQL).
+        $stats = (array) \Illuminate\Support\Facades\DB::table('orders')
             ->where('restaurant_id', $restaurant->id)
-            ->selectRaw("SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) as total")
+            ->selectRaw("SUM(CASE WHEN DATE(created_at) = ? THEN 1 ELSE 0 END) as total", [now()->toDateString()])
             ->selectRaw("SUM(CASE WHEN status IN ('paid','confirmed') THEN 1 ELSE 0 END) as pending")
             ->selectRaw("SUM(CASE WHEN status = 'preparing' THEN 1 ELSE 0 END) as preparing")
             ->selectRaw("SUM(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) as ready")

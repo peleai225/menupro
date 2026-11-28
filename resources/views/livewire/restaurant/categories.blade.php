@@ -1,4 +1,5 @@
-<div x-data="{ loaded: false }" x-init="setTimeout(() => loaded = true, 100)">
+{{-- Contenu visible tout de suite (loaded: true) : masqué jusqu'à un minuteur JS, la page restait blanche sur les téléphones lents --}}
+<div x-data="{ loaded: true }">
     <!-- Header - Mobile optimized -->
     <div x-show="loaded" x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0 transform -translate-y-4"

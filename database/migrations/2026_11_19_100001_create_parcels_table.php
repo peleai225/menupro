@@ -130,7 +130,7 @@ return new class extends Migration
             $table->string('error', 500)->nullable();
             $table->timestamps();
 
-            $table->index(['delivery_partner_id', 'created_at']);
+            $table->index(['delivery_partner_id', 'created_at'], 'dp_webhook_logs_partner_created_idx'); // nom auto > 64 caractères (MySQL)
         });
         }
 

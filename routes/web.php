@@ -204,7 +204,8 @@ Route::prefix('dashboard')
         // Categories - admin uniquement
         Route::middleware('restaurant.admin')->group(function () {
             Route::get('categories', \App\Livewire\Restaurant\Categories::class)->name('categories.index');
-            Route::resource('categories', CategoryController::class)->except(['index']);
+            // Création / édition dans le composant Livewire : pas de pages create/show/edit (404 au lieu d'une erreur 500)
+            Route::resource('categories', CategoryController::class)->only(['store', 'update', 'destroy']);
             Route::post('categories/reorder', [CategoryController::class, 'reorder'])->name('categories.reorder');
         });
         
@@ -213,8 +214,6 @@ Route::prefix('dashboard')
         Route::get('plats/nouveau', \App\Livewire\Restaurant\DishForm::class)->name('plats.create')->middleware('restaurant.admin');
         Route::get('plats/{dish}/modifier', \App\Livewire\Restaurant\DishForm::class)->name('plats.edit');
         Route::delete('plats/{dish}', [DishController::class, 'destroy'])->name('plats.destroy')->middleware('restaurant.admin');
-        Route::post('plats/reorder', [DishController::class, 'reorder'])->name('dishes.reorder')->middleware('restaurant.admin');
-        Route::patch('plats/{dish}/toggle', [DishController::class, 'toggleAvailability'])->name('dishes.toggle');
         Route::patch('plats/{dish}/featured', [DishController::class, 'toggleFeatured'])->name('dishes.featured')->middleware('restaurant.admin');
         
         // Orders (Livewire) - tous (employés gèrent les commandes)
@@ -266,7 +265,11 @@ Route::prefix('dashboard')
         
         // Delivery Management - requiert feature delivery
         Route::get('livraisons', \App\Livewire\Restaurant\Deliveries::class)->name('deliveries')->middleware('feature:delivery');
-        Route::get('livreurs', \App\Livewire\Restaurant\DeliveryDrivers::class)->name('delivery-drivers')->middleware('feature:delivery');
+        // Ancienne gestion des livreurs du commerce : les livreurs sont désormais ceux de la
+        // plateforme (attribués automatiquement), la page plantait (delivery_drivers.restaurant_id supprimée)
+        Route::get('livreurs', fn () => redirect()->route('restaurant.deliveries')
+            ->with('info', 'Les livreurs MenuPro sont attribués automatiquement à vos livraisons.'))
+            ->name('delivery-drivers')->middleware('feature:delivery');
 
         // Colis — tous les plans (le commerçant paie la course par Jeko ou en espèces au livreur)
         Route::get('colis', \App\Livewire\Restaurant\Parcels::class)->name('parcels');
@@ -343,15 +346,16 @@ Route::prefix('dashboard')
             // Stock par ingrédient (recettes, fournisseurs, alertes) - plan Pro et +
             Route::middleware('feature:ingredient_stock')->group(function () {
                 Route::middleware('restaurant.admin')->group(function () {
+                    // Seules les actions existantes du contrôleur (les autres renvoyaient une erreur 500)
                     Route::resource('categories-ingredients', IngredientCategoryController::class)
-                        ->parameters(['categories-ingredients' => 'ingredientCategory']);
-                    Route::resource('fournisseurs', SupplierController::class)->parameters(['fournisseurs' => 'supplier']);
+                        ->parameters(['categories-ingredients' => 'ingredientCategory'])->except(['create', 'show', 'edit']);
+                    Route::resource('fournisseurs', SupplierController::class)->parameters(['fournisseurs' => 'supplier'])->except(['create', 'edit']);
                     Route::post('fournisseurs/{supplier}/link-ingredient', [SupplierController::class, 'linkIngredient'])->name('suppliers.link-ingredient');
                     Route::delete('fournisseurs/{supplier}/ingredients/{ingredient}', [SupplierController::class, 'unlinkIngredient'])->name('suppliers.unlink-ingredient');
                     Route::get('rapport', [IngredientController::class, 'report'])->name('report');
                 });
 
-                Route::resource('ingredients', IngredientController::class);
+                Route::resource('ingredients', IngredientController::class)->except(['create']);
                 Route::post('ingredients/{ingredient}/entry', [IngredientController::class, 'addStock'])->name('ingredients.entry');
                 Route::post('ingredients/{ingredient}/exit', [IngredientController::class, 'removeStock'])->name('ingredients.exit');
                 Route::post('ingredients/{ingredient}/adjustment', [IngredientController::class, 'adjust'])->name('ingredients.adjustment');

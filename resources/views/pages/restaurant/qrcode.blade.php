@@ -69,7 +69,7 @@
                         Lien de votre menu
                     </h3>
                     <div class="flex gap-2">
-                        <input type="text" value="{{ $publicUrl }}" readonly class="input flex-1 bg-neutral-50 text-sm font-mono" id="public-url">
+                        <input type="text" value="{{ $publicUrl }}" readonly class="input flex-1 min-w-0 bg-neutral-50 text-sm font-mono" id="public-url">
                         <button @click="navigator.clipboard.writeText('{{ $publicUrl }}'); copied = true; setTimeout(() => copied = false, 2000)"
                                 class="btn btn-secondary whitespace-nowrap" :class="copied ? 'bg-secondary-500 text-white' : ''">
                             <span x-text="copied ? 'Copié !' : 'Copier'"></span>

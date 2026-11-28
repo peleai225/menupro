@@ -9,10 +9,11 @@
 @endphp
 
 <div class="card p-4 hover:shadow-md transition-shadow" id="order-{{ $order->id }}">
-    <div class="flex items-start justify-between gap-4">
+    {{-- Téléphone : actions sous le détail (côte à côte elles écrasaient le n° de commande) --}}
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
         <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-3 mb-2">
-                <span class="font-mono text-sm font-bold text-neutral-900">#{{ $order->reference }}</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                <span class="font-mono text-sm font-bold text-neutral-900 whitespace-nowrap">#{{ $order->reference }}</span>
                 <span class="px-2 py-0.5 rounded text-xs font-medium border {{ $statusColor }}">
                     {{ $order->status->label() }}
                 </span>
@@ -33,7 +34,7 @@
                 {{ number_format($order->total, 0, ',', ' ') }} F
             </div>
         </div>
-        <div class="flex flex-col gap-2">
+        <div class="flex flex-row flex-wrap sm:flex-col gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
             @if($order->status === \App\Enums\OrderStatus::PAID)
                 <form action="{{ route('restaurant.orders.rush.confirm', $order) }}" method="POST" class="block">
                     @csrf

@@ -316,6 +316,6 @@ class POS extends Component
     public function render()
     {
         return view('livewire.restaurant.pos')
-            ->layout('components.layouts.admin-restaurant');
+            ->layout('components.layouts.admin-restaurant', ['title' => 'Caisse']);
     }
 }

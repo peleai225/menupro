@@ -56,9 +56,10 @@ class Deliveries extends Component
 
     public function getAvailableDriversProperty()
     {
-        return DeliveryDriver::where('restaurant_id', auth()->user()->restaurant_id)
-            ->available()
-            ->get();
+        // Les livreurs ne sont plus rattachés à un commerce (plateforme MenuPro, migration 2026_07_01) :
+        // l'ancienne requête sur delivery_drivers.restaurant_id plantait. L'attribution est faite
+        // par la plateforme (DriverAssignmentService) ; plus de choix manuel ici.
+        return collect();
     }
 
     public function openAssign(int $orderId): void

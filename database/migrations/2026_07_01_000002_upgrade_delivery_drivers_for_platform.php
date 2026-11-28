@@ -13,9 +13,10 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->after('id')->constrained()->nullOnDelete();
 
             // Le livreur n'appartient plus à UN restaurant — il est sur la plateforme
-            // Drop the old index first (SQLite requires this before dropping the column)
-            $table->dropIndex(['restaurant_id', 'is_active', 'is_available']);
+            // Clé étrangère d'abord (MySQL refuse de supprimer un index qu'elle utilise), puis
+            // l'index (SQLite l'exige avant de supprimer la colonne)
             $table->dropForeign(['restaurant_id']);
+            $table->dropIndex(['restaurant_id', 'is_active', 'is_available']);
             $table->dropColumn('restaurant_id');
 
             // Informations personnelles

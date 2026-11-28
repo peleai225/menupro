@@ -1,7 +1,7 @@
 <x-layouts.admin-restaurant title="Dashboard">
     {{-- Initialize Alpine data for animations --}}
     <div x-data="{ 
-        loaded: false,
+        loaded: true,
         stats: {
             orders: {{ $stats['ordersToday'] ?? 0 }},
             revenue: {{ $stats['revenueToday'] ?? 0 }},

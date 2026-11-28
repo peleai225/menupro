@@ -14,9 +14,9 @@
                 </div>
                 <p class="text-neutral-500 mt-1">Vue simplifiée pour gérer rapidement les commandes en période de pic</p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <!-- Quick Stats -->
-                <div class="flex items-center gap-4 text-sm">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm whitespace-nowrap">
                     <div class="flex items-center gap-2">
                         <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
                         <span class="font-semibold text-neutral-900">{{ $stats['new'] ?? 0 }}</span>
@@ -162,10 +162,10 @@
 
                     return `
                         <div class="card p-4 hover:shadow-md transition-shadow">
-                            <div class="flex items-start justify-between gap-4">
+                            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4">
                                 <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-3 mb-2">
-                                        <span class="font-mono text-sm font-bold text-neutral-900">#${order.reference}</span>
+                                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+                                        <span class="font-mono text-sm font-bold text-neutral-900 whitespace-nowrap">#${order.reference}</span>
                                         <span class="px-2 py-0.5 rounded text-xs font-medium border ${statusColor}">
                                             ${order.status_label}
                                         </span>
@@ -181,7 +181,7 @@
                                         ${parseInt(order.total).toLocaleString('fr-FR')} F
                                     </div>
                                 </div>
-                                <div class="flex flex-col gap-2">
+                                <div class="flex flex-row flex-wrap sm:flex-col gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
                                     ${this.getActionButtons(order)}
                                 </div>
                             </div>

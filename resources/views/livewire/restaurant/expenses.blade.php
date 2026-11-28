@@ -1,4 +1,5 @@
-<div x-data="{ loaded: false }" x-init="setTimeout(() => loaded = true, 100)">
+{{-- Contenu visible tout de suite (loaded: true) : masqué jusqu'à un minuteur JS, la page restait blanche sur les téléphones lents --}}
+<div x-data="{ loaded: true }">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>

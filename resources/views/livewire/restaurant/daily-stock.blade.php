@@ -10,7 +10,7 @@
                 </span>
                 Stock Journalier
             </h1>
-            <p class="text-neutral-500 mt-1">Definissez les portions disponibles pour chaque plat aujourd'hui.</p>
+            <p class="text-neutral-500 mt-1">Définissez les portions disponibles pour chaque plat aujourd'hui.</p>
         </div>
         <div class="flex items-center gap-3">
             <button wire:click="saveAll"
@@ -100,7 +100,7 @@
         <div class="card p-4 {{ $this->stats['out_of_stock'] > 0 ? 'border-l-4 border-red-400' : '' }}">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Epuise</p>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Épuisé</p>
                     <p class="text-2xl font-bold {{ $this->stats['out_of_stock'] > 0 ? 'text-red-600' : 'text-neutral-900' }} mt-1">{{ $this->stats['out_of_stock'] }}</p>
                 </div>
                 <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
@@ -118,8 +118,8 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
         </svg>
         <div>
-            <strong>Comment ca marche :</strong> Activez le suivi pour un plat, puis entrez le nombre de portions disponibles.
-            Quand un client commande, le stock diminue automatiquement. A 0, le plat est marque "Epuise" sur votre menu.
+            <strong>Comment ça marche :</strong> Activez le suivi pour un plat, puis entrez le nombre de portions disponibles.
+            Quand un client commande, le stock diminue automatiquement. À 0, le plat est marqué « Épuisé » sur votre menu.
         </div>
     </div>
 
@@ -168,8 +168,8 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
                 </svg>
             </div>
-            <p class="text-neutral-500 font-medium">Aucun plat trouve</p>
-            <p class="text-sm text-neutral-400 mt-1">Ajoutez des plats a votre menu pour gerer le stock.</p>
+            <p class="text-neutral-500 font-medium">Aucun plat trouvé</p>
+            <p class="text-sm text-neutral-400 mt-1">Ajoutez des plats à votre menu pour gérer le stock.</p>
         </div>
     @else
         <div class="space-y-3">
@@ -212,7 +212,7 @@
                                     <!-- Toggle tracking (always visible) -->
                                     <button wire:click="toggleTrack({{ $dish->id }})"
                                             class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 flex-shrink-0 {{ $isTracked ? 'bg-emerald-500' : 'bg-neutral-300' }}"
-                                            title="{{ $isTracked ? 'Desactiver le suivi' : 'Activer le suivi' }}">
+                                            title="{{ $isTracked ? 'Désactiver le suivi' : 'Activer le suivi' }}">
                                         <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform {{ $isTracked ? 'translate-x-6' : 'translate-x-1' }}"></span>
                                     </button>
 
@@ -253,7 +253,7 @@
 
                                             <!-- Status badge -->
                                             @if($qty <= 0)
-                                                <span class="badge bg-red-100 text-red-700 text-xs px-2 py-0.5">Epuise</span>
+                                                <span class="badge bg-red-100 text-red-700 text-xs px-2 py-0.5">Épuisé</span>
                                             @elseif($qty <= 5)
                                                 <span class="badge bg-yellow-100 text-yellow-700 text-xs px-2 py-0.5">Faible</span>
                                             @endif
@@ -287,9 +287,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-bold text-neutral-900 mb-2">Remise a zero</h3>
+                <h3 class="text-lg font-bold text-neutral-900 mb-2">Remise à zéro</h3>
                 <p class="text-neutral-600 text-sm mb-6">
-                    Cela remettra a zero le stock de <strong>tous les plats suivis</strong>. Cette action est irreversible.
+                    Cela remettra à zéro le stock de <strong>tous les plats suivis</strong>. Cette action est irréversible.
                 </p>
                 <div class="flex gap-3">
                     <button @click="confirmReset = false" class="btn btn-outline flex-1 min-h-[52px] touch-manipulation">Annuler</button>

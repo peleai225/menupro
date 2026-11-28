@@ -106,8 +106,8 @@
                         </h2>
                         <p class="text-sm text-neutral-600 mb-4">Partagez ce lien avec vos clients pour qu'ils puissent voir votre menu et commander en ligne.</p>
                         
-                        <div class="flex items-center gap-2">
-                            <div class="flex-1 bg-white rounded-lg border border-primary-200 p-3 flex items-center gap-2">
+                        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                            <div class="basis-full sm:basis-auto flex-1 min-w-0 bg-white rounded-lg border border-primary-200 p-3 flex items-center gap-2">
                                 <svg class="w-5 h-5 text-primary-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
                                 </svg>
@@ -115,11 +115,11 @@
                                        id="public-link"
                                        value="{{ $restaurant->slug ? route('r.menu', $restaurant->slug) : 'Slug en cours de génération...' }}" 
                                        readonly
-                                       class="flex-1 bg-transparent border-none outline-none text-sm font-mono text-neutral-700">
+                                       class="flex-1 min-w-0 bg-transparent border-none outline-none text-sm font-mono text-neutral-700">
                             </div>
                             <button type="button"
                                     onclick="copyLink()"
-                                    class="px-4 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium flex items-center gap-2">
+                                    class="shrink-0 px-4 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors font-medium flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
                                 </svg>
@@ -1193,7 +1193,7 @@
                                 <input type="text" readonly
                                        id="kitchen-link"
                                        value="{{ route('kitchen.display', $restaurant->kitchen_token) }}"
-                                       class="input flex-1 bg-neutral-50 text-sm font-mono">
+                                       class="input flex-1 min-w-0 bg-neutral-50 text-sm font-mono">
                                 <button type="button" @click="copyKitchenLink()"
                                         class="btn btn-primary min-h-[52px] px-4 py-3.5 flex items-center gap-2 shrink-0 touch-manipulation">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,7 +1,7 @@
 <div wire:poll.10s="checkNewOrders"
      data-awaiting="{{ $this->awaitingOrders->count() }}"
      x-data="{
-        loaded: false,
+        loaded: true,
         soundEnabled: false,
         audioCtx: null,
         enableSound() {
