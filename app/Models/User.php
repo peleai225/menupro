@@ -29,6 +29,17 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, HasApiTokens;
 
+    protected static function booted(): void
+    {
+        // Nouveau mot de passe ou compte désactivé : les applications déjà connectées sont
+        // déconnectées (jetons Sanctum révoqués), comme un « déconnecter partout ».
+        static::updated(function (self $user) {
+            if ($user->wasChanged('password') || ($user->wasChanged('is_active') && !$user->is_active)) {
+                $user->tokens()->delete();
+            }
+        });
+    }
+
     protected $fillable = [
         'name',
         'email',

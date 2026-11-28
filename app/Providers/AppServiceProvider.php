@@ -78,6 +78,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Jetons d'application : refusés après une longue inactivité (App\Support\ApiTokens)
+        \Laravel\Sanctum\Sanctum::authenticateAccessTokensUsing(
+            fn (\Laravel\Sanctum\PersonalAccessToken $token, bool $isValid) => $isValid && \App\Support\ApiTokens::isFresh($token)
+        );
+
         // Force APP_URL and HTTPS for correct payment redirect URLs
         if (config('app.env') === 'production' && $appUrl = config('app.url')) {
             URL::forceRootUrl($appUrl);

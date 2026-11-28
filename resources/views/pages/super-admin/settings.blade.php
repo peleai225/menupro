@@ -208,9 +208,9 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Clé API</label>
-                                <input type="password" name="moneyfusion_api_key" value="{{ old('moneyfusion_api_key', $settings['moneyfusion_api_key'] ?? '') }}"
+                                <input type="password" name="moneyfusion_api_key" value="" autocomplete="new-password"
                                        class="w-full h-10 px-3 rounded-xl border text-sm outline-none transition"
-                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="Votre clé API">
+                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['moneyfusion_api_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'Votre clé API' }}">
                             </div>
                             <div class="rounded-lg border px-3 py-2.5 text-xs"
                                  style="background:rgba(59,111,212,0.06);border-color:rgba(59,111,212,0.20);color:var(--sa-info);">
@@ -232,15 +232,15 @@
                         <div class="space-y-4">
                             <div>
                                 <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Clé API Wave <span style="color:var(--sa-danger);">*</span></label>
-                                <input type="password" name="wave_api_key" value="{{ old('wave_api_key', $settings['wave_api_key'] ?? '') }}"
+                                <input type="password" name="wave_api_key" value="" autocomplete="new-password"
                                        class="w-full h-10 px-3 rounded-xl border text-sm outline-none transition"
-                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="wave_sn_prod_...">
+                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['wave_api_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'wave_sn_prod_...' }}">
                             </div>
                             <div>
                                 <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Secret Webhook</label>
-                                <input type="password" name="wave_webhook_secret" value="{{ old('wave_webhook_secret', $settings['wave_webhook_secret'] ?? '') }}"
+                                <input type="password" name="wave_webhook_secret" value="" autocomplete="new-password"
                                        class="w-full h-10 px-3 rounded-xl border text-sm outline-none transition"
-                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="Secret HMAC-SHA256">
+                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['wave_webhook_secret']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'Secret HMAC-SHA256' }}">
                             </div>
                             <div class="rounded-lg border px-3 py-2.5 text-xs"
                                  style="background:rgba(14,165,233,0.06);border-color:rgba(14,165,233,0.20);color:var(--sa-info);">
@@ -339,10 +339,10 @@
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Clé API <span style="color:var(--sa-danger);">*</span></label>
                             <input type="password" name="elevenlabs_api_key"
-                                   value="{{ old('elevenlabs_api_key', $settings['elevenlabs_api_key'] ?? '') }}"
+                                   value="" autocomplete="new-password"
                                    class="w-full h-10 px-3 rounded-xl border text-sm outline-none transition"
                                    style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);"
-                                   placeholder="sk_...">
+                                   placeholder="{{ !empty($settings['elevenlabs_api_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'sk_...' }}">
                         </div>
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">ID de la voix</label>
@@ -982,9 +982,9 @@
                         </div>
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Token d'accès permanent</label>
-                            <input type="password" name="whatsapp_api_key" value="{{ old('whatsapp_api_key', $settings['whatsapp_api_key'] ?? '') }}"
+                            <input type="password" name="whatsapp_api_key" value="" autocomplete="new-password"
                                    class="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="EAAxxxxxxx...">
+                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['whatsapp_api_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'EAAxxxxxxx...' }}">
                             <p class="text-[10px] mt-1" style="color:var(--sa-muted-fg);">Meta for Developers &rarr; Votre App &rarr; WhatsApp &rarr; Configuration</p>
                         </div>
                     </div>
@@ -1007,10 +1007,10 @@
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">Auth Token</label>
                             <input type="password" name="twilio_auth_token"
-                                   value="{{ old('twilio_auth_token', $settings['twilio_auth_token'] ?? '') }}"
+                                   value="" autocomplete="new-password"
                                    class="w-full h-10 px-3 rounded-xl border text-sm outline-none font-mono"
                                    style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);"
-                                   placeholder="••••••••••••••••••••••••••••••••">
+                                   placeholder="{{ !empty($settings['twilio_auth_token']) ? 'Enregistré (masqué) : laissez vide pour conserver' : '••••••••••••••••••••••••••••••••' }}">
                             <p class="text-[10px] mt-1" style="color:var(--sa-muted-fg);">Twilio Console → cliquez l'icône œil pour révéler</p>
                         </div>
                         <div>
@@ -1197,9 +1197,9 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">App Secret <span class="opacity-60">(privé)</span> <span style="color:var(--sa-danger);">*</span></label>
-                                <input type="password" name="pusher_secret" value="{{ old('pusher_secret', $settings['pusher_secret'] ?? '') }}"
+                                <input type="password" name="pusher_secret" value="" autocomplete="new-password"
                                        class="w-full h-10 px-3 rounded-xl border text-sm outline-none font-mono"
-                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="••••••••••••••••">
+                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['pusher_secret']) ? 'Enregistré (masqué) : laissez vide pour conserver' : '••••••••••••••••' }}">
                             </div>
                         </div>
                         @if($pusherOk)
@@ -1223,9 +1223,9 @@
                         </p>
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">API Key Geoapify</label>
-                            <input type="text" name="geoapify_api_key" value="{{ old('geoapify_api_key', $settings['geoapify_api_key'] ?? '') }}"
+                            <input type="text" name="geoapify_api_key" value="" autocomplete="new-password"
                                    class="w-full h-10 px-3 rounded-xl border text-sm outline-none"
-                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="Votre clé API">
+                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['geoapify_api_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'Votre clé API' }}">
                             <p class="text-[10px] mt-1" style="color:var(--sa-muted-fg);">Si non configuré, Nominatim/OpenStreetMap est utilisé en fallback.</p>
                         </div>
                     </div>
@@ -1270,7 +1270,7 @@
                             <textarea name="firebase_service_account_json" rows="4"
                                    class="w-full px-3 py-2 rounded-xl border text-xs outline-none font-mono resize-none"
                                    style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);"
-                                   placeholder='{"type":"service_account","project_id":"..."}'>{{ old('firebase_service_account_json', $settings['firebase_service_account_json'] ?? '') }}</textarea>
+                                   placeholder='{{ !empty($settings['firebase_service_account_json']) ? 'Enregistré (masqué) : collez un nouveau JSON pour le remplacer' : '{"type":"service_account","project_id":"..."}' }}'></textarea>
                             <p class="text-[10px] mt-1" style="color:var(--sa-muted-fg);">Contenu complet du fichier JSON depuis Firebase → Comptes de service → Générer une clé privée.</p>
                         </div>
                         <div>
@@ -1302,9 +1302,9 @@
                         <details class="text-xs">
                             <summary class="cursor-pointer" style="color:var(--sa-muted-fg);">Ancienne clé serveur Legacy (désactivée par Google depuis juin 2024)</summary>
                             <div class="mt-3">
-                                <input type="password" name="firebase_server_key" value="{{ old('firebase_server_key', $settings['firebase_server_key'] ?? '') }}"
+                                <input type="password" name="firebase_server_key" value="" autocomplete="new-password"
                                        class="w-full h-10 px-3 rounded-xl border text-sm outline-none font-mono"
-                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="AAAAxxxxxxxxxxxxxxxx...">
+                                       style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="{{ !empty($settings['firebase_server_key']) ? 'Enregistré (masqué) : laissez vide pour conserver' : 'AAAAxxxxxxxxxxxxxxxx...' }}">
                                 <p class="mt-1" style="color:var(--sa-danger);">Cette API est désactivée. Migrez vers FCM v1 ci-dessus.</p>
                             </div>
                         </details>

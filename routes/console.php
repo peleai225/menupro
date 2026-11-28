@@ -134,3 +134,13 @@ Schedule::command('parcels:surveiller')
     ->everyMinute()
     ->name('parcels-watch')
     ->withoutOverlapping();
+
+// Jetons d'application inactifs (App\Support\ApiTokens) : suppression quotidienne
+Artisan::command('jetons:nettoyer', function () {
+    $this->info(\App\Support\ApiTokens::pruneIdle() . ' jeton(s) inactif(s) supprimé(s).');
+})->purpose("Supprime les jetons d'application inutilisés depuis plus de API_TOKEN_IDLE_DAYS jours");
+
+Schedule::command('jetons:nettoyer')
+    ->dailyAt('03:30')
+    ->name('api-tokens-prune')
+    ->withoutOverlapping();

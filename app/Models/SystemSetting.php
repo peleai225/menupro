@@ -4,9 +4,21 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 
 class SystemSetting extends Model
 {
+    /**
+     * Secrets chiffrés en base (APP_KEY) : une sauvegarde ou une fuite de la table ne les expose pas.
+     * Toujours enregistrés avec le type « encrypted », quel que soit le type demandé à set().
+     */
+    public const SECRET_KEYS = [
+        'wave_api_key', 'wave_webhook_secret', 'smtp_password', 'whatsapp_api_key',
+        'twilio_auth_token', 'pusher_secret', 'firebase_server_key', 'firebase_service_account_json',
+        'moneyfusion_api_key', 'elevenlabs_api_key', 'geoapify_api_key',
+    ];
+
     protected $fillable = [
         'key',
         'value',
@@ -33,8 +45,24 @@ class SystemSetting extends Model
             'boolean' => filter_var($setting->value, FILTER_VALIDATE_BOOLEAN),
             'integer' => (int) $setting->value,
             'json' => json_decode($setting->value, true),
+            'encrypted' => static::decrypt($key, $setting->value, $default),
             default => $setting->value,
         };
+    }
+
+    private static function decrypt(string $key, ?string $value, mixed $default): mixed
+    {
+        if ($value === null || $value === '') {
+            return $default;
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (\Throwable $e) {
+            // APP_KEY changée ou valeur corrompue : on ne renvoie jamais le texte chiffré
+            Log::warning("SystemSetting: secret « {$key} » illisible (APP_KEY changée ?)");
+            return $default;
+        }
     }
 
     /**
@@ -44,10 +72,15 @@ class SystemSetting extends Model
     {
         $setting = static::firstOrNew(['key' => $key]);
 
+        if (in_array($key, self::SECRET_KEYS, true)) {
+            $type = 'encrypted';
+        }
+
         $setting->value = match ($type) {
             'boolean' => $value ? '1' : '0',
             'integer' => (string) $value,
             'json' => json_encode($value),
+            'encrypted' => (string) $value === '' ? '' : Crypt::encryptString((string) $value),
             default => (string) $value,
         };
 
