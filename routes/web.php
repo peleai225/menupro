@@ -676,8 +676,8 @@ Route::prefix('r/{slug}')->name('r.')->group(function () {
     Route::post('/service-request', [\App\Http\Controllers\Public\ServiceRequestController::class, 'store'])->name('service-request.store')->middleware('throttle:10,1');
     
     // Payment Callbacks
-    Route::get('/commande/{order}/success', [CheckoutController::class, 'success'])->name('order.success');
-    Route::get('/commande/{order}/cancel', [CheckoutController::class, 'cancel'])->name('order.cancel');
+    Route::get('/commande/{order}/success', [CheckoutController::class, 'success'])->name('order.success')->middleware('throttle:20,1');
+    Route::get('/commande/{order}/cancel', [CheckoutController::class, 'cancel'])->name('order.cancel')->middleware('throttle:20,1');
 
     // Jeko payment status polling (called from JS every 3s)
     Route::get('/jeko/status/{order}', [CheckoutController::class, 'jekoStatus'])

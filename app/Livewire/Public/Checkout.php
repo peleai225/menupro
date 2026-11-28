@@ -10,13 +10,19 @@ use App\Models\PromoCode;
 use App\Models\Restaurant;
 use App\Services\DeliveryPricingService;
 use App\Services\WaveGateway;
+use App\Support\CartPricer;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 
 class Checkout extends Component
 {
     public Restaurant $restaurant;
+
+    // Verrouillés : le navigateur ne peut pas modifier le panier ni la réduction (prix recalculés
+    // depuis la base par CartPricer, promo revalidée au moment de commander)
+    #[Locked]
     public array $cart = [];
 
     // Customer Info
@@ -51,6 +57,7 @@ class Checkout extends Component
 
     // Promo Code
     public ?string $promo_code = null;
+    #[Locked]
     public ?array $appliedPromo = null;
     public ?string $promoError = null;
 
@@ -63,7 +70,7 @@ class Checkout extends Component
         $this->restaurant = Restaurant::where('slug', $slug)->firstOrFail();
 
         // Load cart from session
-        $this->cart = session()->get("cart.{$this->restaurant->id}", []);
+        $this->cart = CartPricer::reprice($this->restaurant, session()->get("cart.{$this->restaurant->id}", []));
 
         // Commande en ligne impossible (commandes bloquées, aucun paiement configuré) : retour au
         // menu AVEC le message (le menu affiche aussi les boutons Appeler / WhatsApp)
@@ -266,6 +273,35 @@ class Checkout extends Component
         ];
     }
 
+    /** Recalcule la réduction sur le panier actuel ; false (avec message) si le code n'est plus valable. */
+    private function revalidatePromo(): bool
+    {
+        $promoCode = PromoCode::withoutGlobalScope('restaurant')
+            ->where('restaurant_id', $this->restaurant->id)
+            ->whereKey($this->appliedPromo['id'] ?? 0)
+            ->valid()
+            ->first();
+
+        $error = $promoCode ? $promoCode->getValidationError($this->subtotal, $this->customer_email) : 'Code promo invalide ou expiré.';
+        if ($error) {
+            $this->appliedPromo = null;
+            $this->promoError = $error;
+            $this->forgetTotals();
+            session()->flash('error', $error . ' La réduction a été retirée, vérifiez le total.');
+            return false;
+        }
+
+        $this->appliedPromo['amount'] = $promoCode->calculateDiscount($this->subtotal);
+        $this->forgetTotals();
+
+        return true;
+    }
+
+    private function forgetTotals(): void
+    {
+        unset($this->subtotal, $this->discount, $this->taxAmount, $this->serviceFee, $this->total);
+    }
+
     public function removePromoCode(): void
     {
         $this->promo_code = null;
@@ -327,6 +363,18 @@ class Checkout extends Component
 
     private function processOrder()
     {
+        // Prix et réduction recalculés côté serveur juste avant d'enregistrer la commande
+        $this->cart = CartPricer::reprice($this->restaurant, session()->get("cart.{$this->restaurant->id}", []));
+        $this->forgetTotals();
+        if (empty($this->cart)) {
+            session()->flash('error', 'Votre panier est vide ou contient des articles qui ne sont plus disponibles.');
+            $this->redirect(route('r.menu', $this->restaurant->slug));
+            return;
+        }
+        if ($this->appliedPromo && !$this->revalidatePromo()) {
+            return;
+        }
+
         $rules = [
             'customer_name' => 'required|string|max:100',
             'customer_phone' => 'required|string|min:8|max:20',
@@ -405,6 +453,7 @@ class Checkout extends Component
             'customer_notes' => $this->customer_notes,
             'estimated_prep_time' => $this->restaurant->estimated_prep_time ?? 30,
         ]);
+        Order::rememberPlacedInSession($order);
 
         // Create order items
         foreach ($this->cart as $item) {

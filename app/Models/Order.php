@@ -437,6 +437,20 @@ class Order extends Model
         return Str::random(32);
     }
 
+    private const SESSION_PLACED_ORDERS = 'customer_orders';
+
+    /** Mémorise que ce navigateur a passé la commande (retours de paiement, suivi Jeko). */
+    public static function rememberPlacedInSession(self $order): void
+    {
+        $ids = array_slice(array_unique([...session()->get(self::SESSION_PLACED_ORDERS, []), $order->id]), -20);
+        session()->put(self::SESSION_PLACED_ORDERS, $ids);
+    }
+
+    public static function placedInThisSession(self $order): bool
+    {
+        return in_array($order->id, session()->get(self::SESSION_PLACED_ORDERS, []), true);
+    }
+
     /**
      * Transition to new status
      */

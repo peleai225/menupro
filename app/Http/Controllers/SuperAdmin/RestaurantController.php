@@ -232,9 +232,12 @@ class RestaurantController extends Controller
             ]);
         }
 
-        // Activate pending subscription (abonnement payant en attente)
+        // Abonnement payant en attente : activé seulement si l'encaissement est confirmé (paid_at,
+        // posé par le webhook / la validation d'un paiement manuel). Un abonnement en attente non
+        // payé le reste : valider un commerce ne doit jamais offrir un abonnement.
         $subscription = $restaurant->subscriptions()
             ->where('status', SubscriptionStatus::PENDING)
+            ->whereNotNull('paid_at')
             ->latest()
             ->first();
 

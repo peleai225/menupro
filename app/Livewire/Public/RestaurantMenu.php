@@ -6,7 +6,9 @@ use App\Enums\RestaurantStatus;
 use App\Models\Category;
 use App\Models\Dish;
 use App\Models\Restaurant;
+use App\Support\CartPricer;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -17,7 +19,8 @@ class RestaurantMenu extends Component
     public ?int $selectedDishId = null;
     public string $searchQuery = '';
 
-    // Cart state
+    // Cart state — verrouillé : seul le serveur modifie le panier (prix lus en base)
+    #[Locked]
     public array $cart = [];
     public bool $showCart = false;
 
@@ -53,7 +56,7 @@ class RestaurantMenu extends Component
             }
 
             // Load cart from session
-            $this->cart = session()->get("cart.{$this->restaurant->id}", []);
+            $this->cart = CartPricer::reprice($this->restaurant, session()->get("cart.{$this->restaurant->id}", []));
 
             // Capture table identifier from QR code URL (?table=X) and store in session
             // Accepts both numeric (table 5) and text (Chambre 101) values
@@ -225,7 +228,12 @@ class RestaurantMenu extends Component
             return;
         }
 
-        $dish = Dish::with('optionGroups.options')->findOrFail($dishId);
+        // Uniquement un plat de CE commerce (l'identifiant vient du navigateur)
+        $dish = Dish::withoutGlobalScope('restaurant')
+            ->with('optionGroups.options')
+            ->where('restaurant_id', $this->restaurant->id)
+            ->findOrFail($dishId);
+        $quantity = max(1, min(CartPricer::MAX_QUANTITY, $quantity));
 
         if (!$dish->is_available) {
             session()->flash('error', 'Ce plat n\'est plus disponible.');
@@ -258,7 +266,7 @@ class RestaurantMenu extends Component
 
         // Check if item already exists
         if (isset($this->cart[$cartKey])) {
-            $this->cart[$cartKey]['quantity'] += $quantity;
+            $this->cart[$cartKey]['quantity'] = min(CartPricer::MAX_QUANTITY, $this->cart[$cartKey]['quantity'] + $quantity);
             $this->cart[$cartKey]['total'] = $this->cart[$cartKey]['quantity'] * $unitPrice;
         } else {
             $this->cart[$cartKey] = [
@@ -295,6 +303,7 @@ class RestaurantMenu extends Component
             return;
         }
 
+        $quantity = min(CartPricer::MAX_QUANTITY, $quantity);
         $this->cart[$cartKey]['quantity'] = $quantity;
         $this->cart[$cartKey]['total'] = $quantity * $this->cart[$cartKey]['unit_price'];
 

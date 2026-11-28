@@ -265,9 +265,10 @@ class CheckoutController extends Controller
     public function success(string $slug, Order $order): RedirectResponse
     {
         $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
+        $this->ensureOrderOfRestaurant($order, $restaurant);
 
         if ($order->is_paid) {
-            return redirect()->route('r.order.status', [$slug, $order->tracking_token])
+            return $this->redirectToOrder($slug, $order)
                 ->with('success', 'Paiement confirmé ! Le restaurant va confirmer votre commande dans quelques instants.');
         }
 
@@ -337,14 +338,35 @@ class CheckoutController extends Controller
             }
         }
 
-        return redirect()->route('r.order.status', [$slug, $order->tracking_token])
+        return $this->redirectToOrder($slug, $order)
             ->with('success', 'Paiement confirmé ! Le restaurant va confirmer votre commande dans quelques instants.');
     }
 
     public function cancel(string $slug, Order $order): RedirectResponse
     {
-        return redirect()->route('r.order.status', [$slug, $order->tracking_token])
+        $this->ensureOrderOfRestaurant($order, Restaurant::where('slug', $slug)->firstOrFail());
+
+        return $this->redirectToOrder($slug, $order)
             ->with('warning', 'Paiement annulé. Vous pouvez réessayer.');
+    }
+
+    /**
+     * Ces adresses portent le numéro de commande (devinable) : le lien de suivi, qui affiche le nom,
+     * le téléphone et l'adresse du client, n'est donné qu'au navigateur qui a passé la commande.
+     */
+    private function redirectToOrder(string $slug, Order $order): RedirectResponse
+    {
+        if (Order::placedInThisSession($order)) {
+            return redirect()->route('r.order.status', [$slug, $order->tracking_token]);
+        }
+
+        return redirect()->route('r.menu', $slug)
+            ->with('info', 'Suivez votre commande avec le lien reçu après votre commande.');
+    }
+
+    private function ensureOrderOfRestaurant(Order $order, Restaurant $restaurant): void
+    {
+        abort_unless((int) $order->restaurant_id === (int) $restaurant->id, 404);
     }
 
     /**
@@ -354,6 +376,9 @@ class CheckoutController extends Controller
      */
     public function jekoStatus(string $slug, Order $order): \Illuminate\Http\JsonResponse
     {
+        $this->ensureOrderOfRestaurant($order, Restaurant::where('slug', $slug)->firstOrFail());
+        abort_unless(Order::placedInThisSession($order), 404);
+
         if ($order->is_paid) {
             return response()->json([
                 'paid'     => true,

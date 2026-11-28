@@ -14,7 +14,13 @@ class SecurityHeaders
 
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-XSS-Protection', '1; mode=block');
+        // Filtre XSS des anciens navigateurs : désactivé (recommandation OWASP), la CSP le remplace
+        $response->headers->set('X-XSS-Protection', '0');
+        // Ne pas annoncer la version de PHP (ajoutée par PHP lui-même, hors objet Response)
+        $response->headers->remove('X-Powered-By');
+        if (!headers_sent()) {
+            header_remove('X-Powered-By');
+        }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'geolocation=(self), microphone=(), camera=(), payment=(), usb=()');
         $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
