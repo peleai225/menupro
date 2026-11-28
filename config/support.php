@@ -22,4 +22,8 @@ return [
     // Google Analytics 4 : ID de flux web « G-XXXXXXX ». Prioritaire sur le réglage super admin.
     // Un ID GTM-… n'est pas accepté ici : gtag/js ne fonctionne qu'avec un ID G-….
     'google_analytics_id' => env('GOOGLE_ANALYTICS_ID', ''),
+
+    // Meta Pixel : géré dans Super admin → Paramètres → Marketing (App\Support\MetaPixel).
+    // Cette valeur ne sert que de secours quand le champ « ID Pixel » du back-office est vide.
+    'meta_pixel_id' => env('META_PIXEL_ID', ''),
 ];

@@ -1,4 +1,4 @@
-<x-layouts.app :title="$title ?? null">
+<x-layouts.app :title="$title ?? null" meta-pixel="site">
     <!-- Navigation -->
     <nav class="navbar" x-data="{ mobileOpen: false, scrolled: false }" 
          @scroll.window="scrolled = window.scrollY > 20"

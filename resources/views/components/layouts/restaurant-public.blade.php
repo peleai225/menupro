@@ -5,7 +5,7 @@
     $secondaryColor = $restaurant->secondary_color ?? '#1c1917';
 @endphp
 
-<x-layouts.app :title="($restaurant->name ?? 'Restaurant') . ' - Menu'">
+<x-layouts.app :title="($restaurant->name ?? 'Restaurant') . ' - Menu'" meta-pixel="storefront">
     <style>
         :root {
             --restaurant-primary: {{ $primaryColor }};

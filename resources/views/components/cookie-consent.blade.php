@@ -16,8 +16,14 @@
         date.setTime(date.getTime() + (this.cookieExpiryDays * 24 * 60 * 60 * 1000));
         document.cookie = this.cookieName + '=' + encodeURIComponent(value) + '; expires=' + date.toUTCString() + '; path=/; SameSite=Lax';
     },
-    accept() { this.setCookie('accepted'); this.showBanner = false; },
-    decline() { this.setCookie('essential_only'); this.showBanner = false; }
+    // Le choix est diffusé pour les scripts qui en dépendent (partials/meta-pixel)
+    choose(value) {
+        this.setCookie(value);
+        this.showBanner = false;
+        window.dispatchEvent(new CustomEvent('menupro:cookie-consent', { detail: value }));
+    },
+    accept() { this.choose('accepted'); },
+    decline() { this.choose('essential_only'); }
 }"
      x-show="showBanner"
      x-transition:enter="transition ease-out duration-300 motion-reduce:transition-none"

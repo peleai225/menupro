@@ -6,7 +6,7 @@
     ];
 @endphp
 
-<x-layouts.app :title="'Commander - ' . $restaurant->name">
+<x-layouts.app :title="'Commander - ' . $restaurant->name" meta-pixel="storefront">
     <div class="min-h-screen bg-neutral-50 py-8">
         <div class="max-w-3xl mx-auto px-4">
             <!-- Header -->

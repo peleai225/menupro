@@ -14,7 +14,7 @@
         ['label' => 'Contact',   'href' => route('contact'),          'active' => request()->routeIs('contact')],
     ];
 @endphp
-<x-layouts.app :title="$title" :description="$description" :canonical="$canonical">
+<x-layouts.app :title="$title" :description="$description" :canonical="$canonical" meta-pixel="site">
 <div class="vt bg-white">
     <a href="#contenu" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] vt-btn vt-btn-dark">Aller au contenu</a>
 

@@ -67,6 +67,9 @@ class ContactController extends Controller
                 }
             });
 
+            // Meta Pixel : Lead seulement quand l'e-mail est réellement parti
+            \App\Support\MetaPixel::flash('Lead', ['content_name' => 'Contact', 'content_category' => $validated['type']]);
+
             return back()->with('success', 'Votre message a été envoyé avec succès. Nous vous répondrons dans les plus brefs délais.');
         } catch (\Exception $e) {
             \Log::error('Contact form error: ' . $e->getMessage());

@@ -4,7 +4,7 @@
     "name": "auto"
   },
   "resources/css/app.css": {
-    "file": "assets/app-DaU5zZmU.css",
+    "file": "assets/app-_21zHWtT.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,7 +13,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Bb6Ur6NY.js",
+    "file": "assets/app-B_uwtMtz.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

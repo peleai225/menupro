@@ -815,19 +815,43 @@
                     </div>
                 </div>
 
-                {{-- Facebook Pixel --}}
+                {{-- Meta Pixel (App\Support\MetaPixel) --}}
                 <div class="rounded-2xl border p-5 shadow-sm" style="border-color:var(--sa-border);background:var(--sa-card);">
-                    <h2 class="text-base font-semibold mb-1" style="color:var(--sa-fg);">Facebook Pixel</h2>
-                    <p class="text-xs mb-4" style="color:var(--sa-muted-fg);">Suivi conversions campagnes Facebook Ads.</p>
+                    <h2 class="text-base font-semibold mb-1" style="color:var(--sa-fg);">Meta Pixel (Facebook / Instagram)</h2>
+                    <p class="text-xs mb-4" style="color:var(--sa-muted-fg);">Suivi des campagnes Meta Ads. Chargé uniquement si le visiteur clique « Accepter » dans le bandeau cookies (rien avec « Essentiels seulement »).</p>
                     <div class="space-y-4">
                         <div>
                             <label class="block text-xs font-medium mb-1.5" style="color:var(--sa-muted-fg);">ID Pixel</label>
                             <input type="text" name="facebook_pixel_id" value="{{ old('facebook_pixel_id', $settings['facebook_pixel_id'] ?? '') }}"
+                                   inputmode="numeric" pattern="[0-9]{10,20}"
                                    class="w-full h-10 px-3 rounded-xl border text-sm outline-none font-mono"
-                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="123456789012345">
+                                   style="background:var(--sa-muted);border-color:var(--sa-border);color:var(--sa-fg);" placeholder="1234567890123456">
+                            <p class="text-xs mt-1.5" style="color:var(--sa-muted-fg);">Chiffres uniquement. Vide : META_PIXEL_ID du .env est utilisé s'il existe, sinon rien n'est chargé.</p>
                         </div>
-                        <div class="rounded-lg border px-3 py-2.5 text-xs" style="background:rgba(59,111,212,0.06);border-color:rgba(59,111,212,0.20);color:var(--sa-info);">
-                            <strong>Événements trackés :</strong> PageView · Lead · AddToCart · InitiateCheckout · Purchase
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="hidden" name="meta_pixel_enabled" value="0">
+                            <input type="checkbox" name="meta_pixel_enabled" value="1" {{ ($settings['meta_pixel_enabled'] ?? true) ? 'checked' : '' }}
+                                   class="w-4 h-4 rounded" style="accent-color:var(--sa-primary);">
+                            <span class="text-sm font-medium" style="color:var(--sa-fg);">Activer le pixel</span>
+                        </label>
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="hidden" name="meta_pixel_storefronts" value="0">
+                            <input type="checkbox" name="meta_pixel_storefronts" value="1" {{ ($settings['meta_pixel_storefronts'] ?? true) ? 'checked' : '' }}
+                                   class="w-4 h-4 rounded" style="accent-color:var(--sa-primary);">
+                            <span class="text-sm font-medium" style="color:var(--sa-fg);">Aussi sur les pages des commerces (/r/…, commander)</span>
+                        </label>
+                        <div>
+                            <p class="block text-xs font-medium mb-2" style="color:var(--sa-muted-fg);">Événements envoyés</p>
+                            <input type="hidden" name="meta_pixel_events[]" value="">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                @foreach(\App\Support\MetaPixel::EVENTS as $event => $trigger)
+                                    <label class="flex items-start gap-3 cursor-pointer rounded-lg border px-3 py-2" style="border-color:var(--sa-border);">
+                                        <input type="checkbox" name="meta_pixel_events[]" value="{{ $event }}" {{ in_array($event, $settings['meta_pixel_events'] ?? \App\Support\MetaPixel::DEFAULT_EVENTS, true) ? 'checked' : '' }}
+                                               class="w-4 h-4 mt-0.5 rounded" style="accent-color:var(--sa-primary);">
+                                        <span class="text-sm" style="color:var(--sa-fg);"><span class="font-mono font-semibold">{{ $event }}</span><br><span class="text-xs" style="color:var(--sa-muted-fg);">{{ $trigger }}</span></span>
+                                    </label>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 </div>

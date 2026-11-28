@@ -378,20 +378,17 @@ window.formatDate = (date) => {
     }).format(new Date(date));
 };
 
-// Facebook Pixel helper — safe to call even if Pixel is not loaded
+// Meta Pixel — sans effet si le pixel n'est pas chargé (pas de consentement, désactivé)
+// ou si l'événement est décoché dans Super admin → Paramètres (window.MenuProPixel.allowed).
 window.fbTrack = (event, data = {}) => {
-    if (typeof fbq === 'function') {
+    const allowed = window.MenuProPixel?.allowed;
+    if (typeof fbq === 'function' && (!allowed || allowed.includes(event))) {
         fbq('track', event, data);
     }
 };
 
-// Auto-track key Livewire events
+// Événements Livewire (CompleteRegistration et Lead sont envoyés côté serveur : App\Support\MetaPixel)
 document.addEventListener('livewire:init', () => {
-    // Registration completed (Lead)
-    Livewire.on('registration-completed', () => {
-        fbTrack('Lead', { content_name: 'Restaurant Registration' });
-    });
-
     // Checkout initiated
     Livewire.on('checkout-initiated', (data) => {
         fbTrack('InitiateCheckout', {

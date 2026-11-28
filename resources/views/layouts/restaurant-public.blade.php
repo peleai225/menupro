@@ -112,6 +112,9 @@
     {{-- Google Analytics 4 (/r/*, /commander) --}}
     @include('partials.analytics')
 
+    {{-- Meta Pixel (/r/*, /commander) : réglage « Pages des commerces » du super admin --}}
+    @include('partials.meta-pixel', ['scope' => 'storefront'])
+
     {{-- Bannière d'installation PWA : fonction globale définie AVANT le <body>. L'ancien
          Alpine.data('pwaSmartInstall') enregistré après @livewireScripts pouvait arriver après
          l'initialisation d'Alpine → « showIosSteps is not defined » dans la console. --}}
@@ -218,6 +221,11 @@
 
     {{-- Bouton WhatsApp MenuPro --}}
     @include('partials.whatsapp-float', ['placement' => 'side'])
+
+    {{-- Bandeau cookies : le pixel n'est chargé qu'après « Accepter » --}}
+    @if(\App\Support\MetaPixel::onStorefronts())
+        <x-cookie-consent />
+    @endif
 
     {{-- Smart PWA Install Banner — composant défini dans le <head> (window.pwaSmartInstall) --}}
     <div x-data="pwaSmartInstall()" x-show="showBanner" x-cloak

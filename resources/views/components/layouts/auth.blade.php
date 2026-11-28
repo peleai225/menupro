@@ -1,5 +1,5 @@
 @use('App\Support\VitrineGrid', 'G')
-<x-layouts.app :title="$title ?? 'Connexion'">
+<x-layouts.app :title="$title ?? 'Connexion'" meta-pixel="site">
     @php
         $appName = config('app.name', 'MenuPro');
         $logoUrl = null;

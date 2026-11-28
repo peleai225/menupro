@@ -297,6 +297,13 @@ class RegisterController extends Controller
             // L'essai démarre à l'approbation admin : pas de notification « essai démarré » ici.
             // L'approbation envoie RestaurantValidatedNotification.
 
+            // Meta Pixel : CompleteRegistration une seule fois, sur la page affichée après l'inscription
+            \App\Support\MetaPixel::flash('CompleteRegistration', [
+                'content_name' => config("business_types.types.{$restaurant->type}.label", $restaurant->type),
+                'content_category' => $restaurant->type,
+                'status' => 'pending',
+            ]);
+
             return redirect()->route('restaurant.pending')
                 ->with('success', "Inscription reçue ! Votre restaurant est en attente de validation. Vous serez notifié dès son activation.");
 

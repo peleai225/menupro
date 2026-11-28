@@ -1,4 +1,4 @@
-@props(['title' => null, 'description' => null, 'canonical' => null, 'manifestUrl' => null])
+@props(['title' => null, 'description' => null, 'canonical' => null, 'manifestUrl' => null, 'metaPixel' => false])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
@@ -112,30 +112,9 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" onload="this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"></noscript>
 
-    <!-- Facebook Pixel (deferred) -->
-    @php
-        try {
-            $fbPixelId = \App\Models\SystemSetting::get('facebook_pixel_id', '');
-        } catch (\Throwable $e) {
-            $fbPixelId = '';
-        }
-    @endphp
-    @if($fbPixelId)
-    <script>
-        window.addEventListener('load', function() {
-            !function(f,b,e,v,n,t,s)
-            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-            if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-            n.queue=[];t=b.createElement(e);t.async=!0;
-            t.src=v;s=b.getElementsByTagName(e)[0];
-            s.parentNode.insertBefore(t,s)}(window, document,'script',
-            'https://connect.facebook.net/en_US/fbevents.js');
-            fbq('init', '{{ $fbPixelId }}');
-            fbq('track', 'PageView');
-        });
-    </script>
-    <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={{ $fbPixelId }}&ev=PageView&noscript=1" alt=""/></noscript>
+    {{-- Meta Pixel : pages publiques seulement ($metaPixel = 'site' ou 'storefront'), jamais les back-offices --}}
+    @if($metaPixel)
+        @include('partials.meta-pixel', ['scope' => $metaPixel])
     @endif
 
     <!-- Google Analytics 4 -->

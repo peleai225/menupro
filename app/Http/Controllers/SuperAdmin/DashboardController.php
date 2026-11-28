@@ -219,6 +219,9 @@ class DashboardController extends Controller
             'banner_color' => \App\Models\SystemSetting::get('banner_color', 'primary'),
             'facebook_app_id'    => \App\Models\SystemSetting::get('facebook_app_id', ''),
             'facebook_pixel_id'  => \App\Models\SystemSetting::get('facebook_pixel_id', ''),
+            'meta_pixel_enabled' => \App\Models\SystemSetting::get('meta_pixel_enabled', true),
+            'meta_pixel_storefronts' => \App\Models\SystemSetting::get('meta_pixel_storefronts', true),
+            'meta_pixel_events' => \App\Support\MetaPixel::events(),
             'google_analytics_id' => \App\Models\SystemSetting::get('google_analytics_id', ''),
             // Commando – commissions agents (priorité au backoffice, sinon config)
             'commando_commission_cents_first_payment' => \App\Models\SystemSetting::has('commando_commission_cents_first_payment')
@@ -401,7 +404,11 @@ class DashboardController extends Controller
             'banner_link' => ['nullable', 'string'],
             'banner_color' => ['nullable', 'string', 'in:primary,success,warning,dark'],
             'facebook_app_id'    => ['nullable', 'string', 'max:30'],
-            'facebook_pixel_id'  => ['nullable', 'string', 'max:50'],
+            'facebook_pixel_id'  => ['nullable', 'regex:/^\d{10,20}$/'],
+            'meta_pixel_enabled' => ['boolean'],
+            'meta_pixel_storefronts' => ['boolean'],
+            'meta_pixel_events' => ['nullable', 'array'],
+            'meta_pixel_events.*' => ['nullable', 'string'],
             'google_analytics_id' => ['nullable', 'string', 'max:50'],
             // WhatsApp Business API (Meta)
             'whatsapp_enabled' => ['boolean'],
@@ -427,6 +434,8 @@ class DashboardController extends Controller
             'firebase_app_id' => ['nullable', 'string', 'max:255'],
             'firebase_sender_id' => ['nullable', 'string', 'max:100'],
             'firebase_vapid_key' => ['nullable', 'string', 'max:255'],
+        ], [
+            'facebook_pixel_id.regex' => "L'ID du Meta Pixel ne contient que des chiffres (10 à 20).",
         ]);
 
         // Save settings (only if provided, otherwise keep existing or use defaults)
@@ -670,7 +679,10 @@ class DashboardController extends Controller
             \App\Models\SystemSetting::set('facebook_app_id', $request->facebook_app_id ?? '', 'string', 'ID application Facebook (og:)');
         }
         if ($request->has('facebook_pixel_id')) {
-            \App\Models\SystemSetting::set('facebook_pixel_id', $request->facebook_pixel_id ?? '', 'string', 'ID du Facebook Pixel');
+            \App\Models\SystemSetting::set('facebook_pixel_id', trim((string) $request->facebook_pixel_id), 'string', 'ID du Meta Pixel');
+            \App\Models\SystemSetting::set('meta_pixel_enabled', $request->boolean('meta_pixel_enabled'), 'boolean', 'Meta Pixel activé');
+            \App\Models\SystemSetting::set('meta_pixel_storefronts', $request->boolean('meta_pixel_storefronts'), 'boolean', 'Meta Pixel sur les pages des commerces');
+            \App\Models\SystemSetting::set('meta_pixel_events', array_values(array_intersect(array_keys(\App\Support\MetaPixel::EVENTS), (array) $request->input('meta_pixel_events', []))), 'json', 'Événements Meta Pixel envoyés');
         }
         if ($request->has('google_analytics_id')) {
             \App\Models\SystemSetting::set('google_analytics_id', $request->google_analytics_id ?? '', 'string', 'ID Google Analytics GA4');
