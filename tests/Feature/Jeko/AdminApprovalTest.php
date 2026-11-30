@@ -46,6 +46,15 @@ class AdminApprovalTest extends TestCase
             'mobile_money'          => '0707123456',
             'mobile_money_operator' => MobileMoneyOperator::ORANGE->value,
             'email'                 => 'test@restaurant.ci',
+            'kyc'                   => [ // dossier exigé par Jèko depuis novembre 2026
+                'owner_first_name' => 'Awa', 'owner_last_name' => 'Koné', 'owner_sex' => 'F',
+                'owner_birth_date' => '1990-01-15', 'owner_birth_place' => 'Daloa',
+                'owner_nationality' => 'CIV', 'owner_country_of_residence' => 'CIV',
+                'owner_city' => 'Daloa', 'owner_municipality' => 'Lobia', 'owner_address' => 'Rue 12',
+                'business_category' => 'food', 'business_category_activity' => 'restaurant',
+                'business_address' => 'Marché', 'business_city' => 'daloa', 'business_municipality' => 'lobia',
+                'estimated_revenue_low' => 2000000, 'estimated_revenue_high' => 5000000,
+            ],
         ]);
     }
 

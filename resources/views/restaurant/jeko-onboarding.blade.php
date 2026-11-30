@@ -96,6 +96,24 @@
                 </dl>
             </div>
 
+            {{-- Dossier exigé par Jèko (demandes envoyées avant novembre 2026, ou à corriger) --}}
+            @if(!$subMerchant->isIntegrated() && !$subMerchant->isRejected())
+                @php $missing = $subMerchant->missingKyc(); @endphp
+                <form method="POST" action="{{ route('restaurant.jeko.kyc') }}" class="card p-6 mt-6 space-y-5">
+                    @csrf
+                    <div>
+                        <h2 class="text-lg font-semibold text-neutral-900">{{ $missing ? 'Complétez votre dossier Jèko' : 'Votre dossier Jèko' }}</h2>
+                        @if($missing)
+                            <p class="text-sm text-amber-700 mt-1">Jèko demande désormais des informations supplémentaires. Sans elles, vos paiements Mobile Money ne peuvent pas être activés.</p>
+                        @endif
+                    </div>
+                    @include('restaurant.partials.jeko-kyc-fields', ['kyc' => $subMerchant->kyc])
+                    <div class="pt-2 flex justify-end">
+                        <button type="submit" class="btn btn-primary">{{ $subMerchant->isApproved() ? 'Enregistrer et activer mes paiements' : 'Enregistrer mon dossier' }}</button>
+                    </div>
+                </form>
+            @endif
+
         @else
             {{-- Intro card --}}
             <div class="card p-6 mb-6 bg-gradient-to-br from-primary-50 to-blue-50 border border-primary-200">
@@ -219,6 +237,10 @@
                     @error('email')
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @enderror
+                </div>
+
+                <div class="pt-4 border-t border-neutral-200">
+                    @include('restaurant.partials.jeko-kyc-fields', ['kyc' => []])
                 </div>
 
                 <div class="pt-2 flex justify-end">

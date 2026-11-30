@@ -55,6 +55,11 @@ class JekoSubMerchantController extends Controller
 
     public function approve(Request $request, JekoSubMerchant $jekoSubMerchant): RedirectResponse
     {
+        // Jèko refuse la création du compte sans le KYC niveau 0 complet (422 depuis novembre 2026)
+        if ($missing = $jekoSubMerchant->missingKyc()) {
+            return back()->with('error', 'Dossier Jèko incomplet : le commerce doit d\'abord compléter ' . implode(', ', $missing) . ' (Tableau de bord → Paiements Jeko).');
+        }
+
         $fresh = null;
         DB::transaction(function () use ($jekoSubMerchant, &$fresh) {
             $fresh = JekoSubMerchant::lockForUpdate()->findOrFail($jekoSubMerchant->id);
@@ -90,6 +95,30 @@ class JekoSubMerchantController extends Controller
         }
 
         return back()->with('success', 'Demande approuvée et intégration Jeko effectuée.');
+    }
+
+    /** Relance l'intégration d'une demande approuvée restée sans compte Jèko. */
+    public function retry(JekoSubMerchant $jekoSubMerchant): RedirectResponse
+    {
+        if (!$jekoSubMerchant->isApproved()) {
+            return back()->with('error', 'Seule une demande « Approuvé » peut être relancée.');
+        }
+        if ($missing = $jekoSubMerchant->missingKyc()) {
+            return back()->with('error', 'Dossier Jèko incomplet : ' . implode(', ', $missing) . '.');
+        }
+
+        try {
+            IntegrateJekoSubMerchantJob::dispatchSync($jekoSubMerchant);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::channel('payments')->error('IntegrateJekoSubMerchantJob retry failed', [
+                'sub_merchant_id' => $jekoSubMerchant->id,
+                'error'           => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'Intégration Jeko refusée : ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Intégration Jeko effectuée : le commerce peut encaisser.');
     }
 
     public function reject(Request $request, JekoSubMerchant $jekoSubMerchant): RedirectResponse

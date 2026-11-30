@@ -124,6 +124,36 @@
         </div>
     </div>
 
+    {{-- Dossier exigé par Jèko (KYC niveau 0) --}}
+    @unless($jekoSubMerchant->isIntegrated() || $jekoSubMerchant->isRejected())
+        @php $missingKyc = $jekoSubMerchant->missingKyc(); @endphp
+        <div class="mt-6 rounded-2xl border p-5" style="border-color:{{ $missingKyc ? 'rgba(217,119,6,0.35)' : 'rgba(61,158,98,0.30)' }};background:var(--sa-card);">
+            @if($missingKyc)
+                <p class="text-sm font-semibold" style="color:#b45309;">Dossier Jèko incomplet : l'intégration sera refusée par Jèko</p>
+                <p class="text-xs mt-1" style="color:var(--sa-muted-fg);">Le commerce doit compléter son dossier (Tableau de bord → Paiements Jeko). Manquant : {{ implode(', ', $missingKyc) }}.</p>
+            @else
+                <p class="text-sm font-semibold" style="color:var(--sa-success);">Dossier Jèko complet</p>
+                <p class="text-xs mt-1" style="color:var(--sa-muted-fg);">
+                    {{ $jekoSubMerchant->kyc['owner_first_name'] }} {{ $jekoSubMerchant->kyc['owner_last_name'] }},
+                    né(e) le {{ \Illuminate\Support\Carbon::parse($jekoSubMerchant->kyc['owner_birth_date'])->format('d/m/Y') }} à {{ $jekoSubMerchant->kyc['owner_birth_place'] }}
+                    · {{ $jekoSubMerchant->kyc['owner_nationality'] }} · activité {{ $jekoSubMerchant->kyc['business_category_activity'] }}
+                    · {{ $jekoSubMerchant->kyc['business_city'] }} / {{ $jekoSubMerchant->kyc['business_municipality'] }}
+                </p>
+            @endif
+
+            @if($jekoSubMerchant->isApproved())
+                <form method="POST" action="{{ route('super-admin.jeko.retry', $jekoSubMerchant) }}" class="mt-4">
+                    @csrf
+                    <button type="submit" @disabled($missingKyc)
+                            class="inline-flex h-10 items-center gap-2 rounded-lg px-5 text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            style="background:var(--sa-primary);color:var(--sa-primary-fg);">
+                        Relancer l'intégration Jeko
+                    </button>
+                </form>
+            @endif
+        </div>
+    @endunless
+
     {{-- Actions --}}
     @if($jekoSubMerchant->isPending())
         <div class="mt-6 flex flex-wrap gap-3">

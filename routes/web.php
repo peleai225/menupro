@@ -384,6 +384,10 @@ Route::prefix('dashboard')
         Route::post('jeko', [\App\Http\Controllers\Restaurant\JekoOnboardingController::class, 'submit'])
             ->name('jeko.submit')
             ->middleware('restaurant.admin');
+        // Dossier KYC exigé par Jèko (demandes envoyées avant novembre 2026)
+        Route::post('jeko/dossier', [\App\Http\Controllers\Restaurant\JekoOnboardingController::class, 'completeKyc'])
+            ->name('jeko.kyc')
+            ->middleware(['restaurant.admin', 'throttle:10,1']);
     });
 
 /*
@@ -638,6 +642,7 @@ Route::prefix('admin')
         Route::get('jeko/{jekoSubMerchant}', [\App\Http\Controllers\SuperAdmin\JekoSubMerchantController::class, 'show'])->name('jeko.show');
         Route::post('jeko/{jekoSubMerchant}/approve', [\App\Http\Controllers\SuperAdmin\JekoSubMerchantController::class, 'approve'])->name('jeko.approve');
         Route::post('jeko/{jekoSubMerchant}/reject', [\App\Http\Controllers\SuperAdmin\JekoSubMerchantController::class, 'reject'])->name('jeko.reject');
+        Route::post('jeko/{jekoSubMerchant}/relancer', [\App\Http\Controllers\SuperAdmin\JekoSubMerchantController::class, 'retry'])->name('jeko.retry');
 
         // Jeko API Test
         Route::get('jeko-test', [\App\Http\Controllers\SuperAdmin\JekoTestController::class, 'index'])->name('jeko.test');

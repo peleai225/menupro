@@ -406,33 +406,44 @@ class JekoGateway implements PaymentGatewayInterface
             $phone = '+225' . $digits;
         }
 
-        // Catégories valides Jeko : retail, services
-        $categoryMap = [
-            'restaurant'       => 'retail',
-            'food_and_beverage'=> 'retail',
-            'food'             => 'retail',
-            'traiteur'         => 'retail',
-            'fast-food'        => 'retail',
-        ];
-        $category = $categoryMap[$subMerchant->business_type ?? ''] ?? ($subMerchant->business_type ?: 'retail');
-        if (!in_array($category, ['retail', 'services'])) {
-            $category = 'retail';
+
+        // Depuis novembre 2026, Jèko exige le KYC niveau 0 complet (sinon 422) : informations
+        // saisies par le commerce dans son dossier (JekoSubMerchant::KYC_FIELDS)
+        if (!$subMerchant->hasCompleteKyc()) {
+            return [
+                'success' => false,
+                'error'   => 'Dossier incomplet pour Jèko : ' . implode(', ', $subMerchant->missingKyc()),
+            ];
         }
+        $kyc = (array) $subMerchant->kyc;
 
         try {
-            // Étape 1 : onboarder l'entreprise
+            // Étape 1 : onboarder l'entreprise (schéma ServiceProviders_onboardBusiness)
             $onboardResponse = $this->client()
                 ->timeout($this->timeout)
                 ->post("{$this->baseUrl}/service_providers/business_onboarding", [
                     'owner' => [
-                        'phone'     => $phone,
-                        'firstName' => $restaurant?->name ?? $subMerchant->legal_name,
-                        'lastName'  => 'Restaurant',
-                        'sex'       => 'M',
+                        'phone'              => $phone,
+                        'firstName'          => $kyc['owner_first_name'],
+                        'lastName'           => $kyc['owner_last_name'],
+                        'sex'                => $kyc['owner_sex'],
+                        'birthDate'          => $kyc['owner_birth_date'],
+                        'birthPlace'         => $kyc['owner_birth_place'],
+                        'nationality'        => $kyc['owner_nationality'],
+                        'countryOfResidence' => $kyc['owner_country_of_residence'],
+                        'city'               => $kyc['owner_city'],
+                        'municipality'       => $kyc['owner_municipality'],
+                        'address'            => $kyc['owner_address'],
                     ],
                     'business' => [
-                        'name'     => $subMerchant->legal_name,
-                        'category' => $category,
+                        'name'                 => $subMerchant->legal_name,
+                        'category'             => $kyc['business_category'],
+                        'categoryActivity'     => $kyc['business_category_activity'],
+                        'address'              => $kyc['business_address'],
+                        'city'                 => $kyc['business_city'],
+                        'municipality'         => $kyc['business_municipality'],
+                        'estimatedRevenueLow'  => (int) $kyc['estimated_revenue_low'],
+                        'estimatedRevenueHigh' => (int) $kyc['estimated_revenue_high'],
                     ],
                 ]);
 
@@ -446,7 +457,7 @@ class JekoGateway implements PaymentGatewayInterface
                         Log::channel('payments')->error('Jeko 409 but no stored businessId', [
                             'restaurant_id' => $subMerchant->restaurant_id,
                         ]);
-                        return ['success' => false, 'error' => 'Restaurant déjà onboardé Jeko mais businessId inconnu — contactez le support Jeko.'];
+                        return ['success' => false, 'error' => 'Ce numéro Mobile Money a déjà un compte Jèko : il faut le rattacher à MenuPro (le propriétaire valide la demande dans son application Jèko) ou utiliser un autre numéro.'];
                     }
 
                     // Continuer avec le businessId connu
@@ -457,9 +468,13 @@ class JekoGateway implements PaymentGatewayInterface
                         'status'        => $onboardResponse->status(),
                         'error'         => $onboardResponse->json(),
                     ]);
+                    // 422 : Jèko liste les champs refusés (errors[].field) — on les affiche à l'admin
+                    $fields = collect($onboardResponse->json('errors') ?? [])->pluck('field')->filter()->implode(', ');
+
                     return [
                         'success' => false,
-                        'error'   => $onboardResponse->json('message') ?? 'Onboarding Jeko échoué',
+                        'error'   => $onboardResponse->json('message')
+                            ?? ($fields !== '' ? "Jèko refuse ces champs : {$fields}" : 'Onboarding Jeko échoué (HTTP ' . $onboardResponse->status() . ')'),
                     ];
                 }
             } else {
@@ -516,6 +531,67 @@ class JekoGateway implements PaymentGatewayInterface
 
             return ['success' => false, 'error' => 'Impossible de contacter Jeko'];
         }
+    }
+
+    /**
+     * Catégories d'activité Jèko et leurs activités : [{id, name, activities: [{id, name}]}].
+     * Mis en cache 12 h ; liste vide si Jèko ne répond pas (le formulaire passe alors en saisie libre).
+     */
+    public function onboardingActivities(): array
+    {
+        return $this->serviceProviderReference('activities', 'activities');
+    }
+
+    /** Villes Jèko et leurs communes : [{id, name, municipalities: [{id, name}]}]. Cache 12 h. */
+    public function onboardingLocations(): array
+    {
+        return $this->serviceProviderReference('locations', 'municipalities');
+    }
+
+    private function serviceProviderReference(string $endpoint, string $childrenKey): array
+    {
+        $cached = \Illuminate\Support\Facades\Cache::get("jeko:sp:{$endpoint}");
+        if (is_array($cached) && $cached !== []) {
+            return $cached;
+        }
+
+        if (!$this->isConfigured()) {
+            return [];
+        }
+
+        try {
+            $response = $this->client()->timeout($this->timeout)
+                ->withHeaders(['Accept-Language' => 'fr'])
+                ->get("{$this->baseUrl}/service_providers/{$endpoint}");
+        } catch (\Exception $e) {
+            Log::channel('payments')->warning("Jeko {$endpoint} unreachable", ['error' => $e->getMessage()]);
+            return [];
+        }
+
+        $items = $response->successful() ? $response->json() : null;
+        if (!is_array($items)) {
+            Log::channel('payments')->warning("Jeko {$endpoint} failed", ['status' => $response->status()]);
+            return [];
+        }
+
+        // Ne garder que la structure documentée (id, name, enfants id/name)
+        $list = collect($items)
+            ->filter(fn ($item) => is_array($item) && isset($item['id'], $item['name']))
+            ->map(fn ($item) => [
+                'id' => (string) $item['id'],
+                'name' => (string) $item['name'],
+                $childrenKey => collect($item[$childrenKey] ?? [])
+                    ->filter(fn ($child) => is_array($child) && isset($child['id'], $child['name']))
+                    ->map(fn ($child) => ['id' => (string) $child['id'], 'name' => (string) $child['name']])
+                    ->values()->all(),
+            ])
+            ->values()->all();
+
+        if ($list !== []) {
+            \Illuminate\Support\Facades\Cache::put("jeko:sp:{$endpoint}", $list, now()->addHours(12));
+        }
+
+        return $list;
     }
 
     /**

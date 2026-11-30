@@ -114,6 +114,15 @@ class FullWorkflowTest extends TestCase
             'mobile_money'          => '0707000000',
             'mobile_money_operator' => MobileMoneyOperator::ORANGE->value,
             'email'                 => 'contact@ledelice.ci',
+            'kyc'                   => [ // dossier exigé par Jèko depuis novembre 2026
+                'owner_first_name' => 'Awa', 'owner_last_name' => 'Koné', 'owner_sex' => 'F',
+                'owner_birth_date' => '1990-01-15', 'owner_birth_place' => 'Daloa',
+                'owner_nationality' => 'CIV', 'owner_country_of_residence' => 'CIV',
+                'owner_city' => 'Daloa', 'owner_municipality' => 'Lobia', 'owner_address' => 'Rue 12',
+                'business_category' => 'food', 'business_category_activity' => 'restaurant',
+                'business_address' => 'Marché', 'business_city' => 'daloa', 'business_municipality' => 'lobia',
+                'revenue_range' => '2000000-5000000',
+            ],
         ]);
 
         $response->assertRedirect();
