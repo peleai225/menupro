@@ -71,8 +71,8 @@ class DriverManagementController extends Controller
             $this->formatDriver($driver),
             [
                 'documents' => [
-                    'cni_photo_url'      => $driver->cni_photo_path ? asset('storage/' . $driver->cni_photo_path) : null,
-                    'license_photo_url'  => $driver->license_photo_path ? asset('storage/' . $driver->license_photo_path) : null,
+                    'cni_photo_url'      => \App\Support\PrivateDocuments::url($driver->cni_photo_path),
+                    'license_photo_url'  => \App\Support\PrivateDocuments::url($driver->license_photo_path),
                     'vehicle_photo_url'  => $driver->vehicle_photo_path ? asset('storage/' . $driver->vehicle_photo_path) : null,
                 ],
                 'recent_deliveries' => $driver->deliveries->map(fn($d) => [

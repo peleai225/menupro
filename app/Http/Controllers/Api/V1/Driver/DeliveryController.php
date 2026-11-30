@@ -499,9 +499,24 @@ class DeliveryController extends Controller
             return response()->json(['message' => 'Code vérifié (aucun code requis).']);
         }
 
-        if ($order->verification_code !== $data['code']) {
+        // Code à 4 chiffres : 5 essais par livraison et par quart d'heure (sinon devinable en
+        // quelques minutes), comme la remise des colis (parcels.handover_max_attempts)
+        $limiterKey = 'delivery-code:' . $delivery->id;
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($limiterKey, 5)) {
+            $minutes = (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($limiterKey) / 60);
+
+            return response()->json([
+                'message' => "Trop d'essais. Réessayez dans {$minutes} min ou contactez le support MenuPro.",
+            ], 429);
+        }
+
+        if (!hash_equals((string) $order->verification_code, (string) $data['code'])) {
+            \Illuminate\Support\Facades\RateLimiter::hit($limiterKey, 15 * 60);
+
             return response()->json(['message' => 'Code incorrect.'], 422);
         }
+
+        \Illuminate\Support\Facades\RateLimiter::clear($limiterKey);
 
         return response()->json(['message' => 'Code vérifié.']);
     }

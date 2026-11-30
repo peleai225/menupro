@@ -84,7 +84,7 @@ class CompleteProfile extends Component
             $folder = 'crm/agents/' . $user->id . '/id';
             $ext = strtolower($this->id_document->getClientOriginalExtension());
             $path = $ext === 'pdf'
-                ? $this->id_document->store($folder, 'public')
+                ? \App\Support\PrivateDocuments::store($this->id_document, $folder)
                 : $uploader->upload($this->id_document, $folder, ['width' => 1200, 'height' => 1200]);
 
             $crmProfile->update([
@@ -116,7 +116,7 @@ class CompleteProfile extends Component
         $folder = 'commando/agents/' . $agent->id . '/id';
         $ext = strtolower($this->id_document->getClientOriginalExtension());
         $path = $ext === 'pdf'
-            ? $this->id_document->store($folder, 'public')
+            ? \App\Support\PrivateDocuments::store($this->id_document, $folder)
             : $uploader->upload($this->id_document, $folder, ['width' => 1200, 'height' => 1200]);
 
         $wasRejected = $agent->status_verification === AgentVerificationStatus::REJETE;

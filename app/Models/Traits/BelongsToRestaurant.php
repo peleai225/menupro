@@ -43,13 +43,14 @@ trait BelongsToRestaurant
             return null;
         }
 
-        // Priority: session > auth user > null
-        if (session()->has('current_restaurant_id')) {
-            return session('current_restaurant_id');
-        }
-
+        // Compte connecté d'abord : un utilisateur de commerce ne voit que SON commerce, même si
+        // la session garde un autre identifiant (requêtes Livewire hors middleware de scope)
         if (auth()->check() && auth()->user()->restaurant_id) {
             return auth()->user()->restaurant_id;
+        }
+
+        if (session()->has('current_restaurant_id')) {
+            return session('current_restaurant_id');
         }
 
         return null;

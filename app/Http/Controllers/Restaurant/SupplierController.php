@@ -36,7 +36,7 @@ class SupplierController extends Controller
     {
         $restaurant = $request->user()->restaurant;
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'contact_name' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -49,7 +49,9 @@ class SupplierController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        Supplier::create(array_merge($request->all(), [
+        // Champs validés uniquement : $request->all() laissait passer restaurant_id (fournisseur
+        // rattaché à un autre commerce)
+        Supplier::create(array_merge($validated, [
             'restaurant_id' => $restaurant->id,
         ]));
 
@@ -71,7 +73,7 @@ class SupplierController extends Controller
      */
     public function update(Request $request, Supplier $supplier): RedirectResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'contact_name' => ['nullable', 'string', 'max:100'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -85,7 +87,7 @@ class SupplierController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        $supplier->update($request->all());
+        $supplier->update($validated); // champs validés uniquement (pas de restaurant_id)
 
         return back()->with('success', 'Fournisseur mis à jour.');
     }

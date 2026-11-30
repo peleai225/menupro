@@ -766,6 +766,13 @@ Route::prefix('api/geocoding')->name('api.geocoding.')->middleware('throttle:30,
 |--------------------------------------------------------------------------
 */
 
+// Pièces justificatives (CNI, permis, pièce d'identité, RCCM) : lien signé qui expire
+// (App\Support\PrivateDocuments), fichiers hors du dossier public
+Route::get('/documents-prives/{p}', [\App\Http\Controllers\PrivateDocumentController::class, 'show'])
+    ->middleware(['signed', 'throttle:60,1'])
+    ->where('p', '[A-Za-z0-9_-]+')
+    ->name('private-documents.show');
+
 Route::prefix('webhooks')->withoutMiddleware(['web'])->group(function () {
     Route::post('/wave', [\App\Http\Controllers\Webhook\WaveWebhookController::class, 'handle'])->name('webhooks.wave');
     // MoneyFusion désactivé — Jeko est l'unique passerelle d'abonnement.

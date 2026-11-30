@@ -63,7 +63,7 @@ class CleanupUnpaidRegistrations implements ShouldQueue
                     $mediaUploader->delete($restaurant->banner_path);
                 }
                 if ($restaurant->rccm_document_path) {
-                    $mediaUploader->delete($restaurant->rccm_document_path);
+                    \App\Support\PrivateDocuments::delete($restaurant->rccm_document_path);
                 }
 
                 // Delete users associated with this restaurant

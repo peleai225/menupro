@@ -525,15 +525,15 @@ class Settings extends Component
 
             // Handle RCCM document upload
             if ($this->rccm_document) {
-                $uploader = app(MediaUploader::class);
-                $data['rccm_document_path'] = $uploader->upload(
-                    $this->rccm_document, 
+                // Justificatif privé (App\Support\PrivateDocuments) — plus dans le dossier public
+                $data['rccm_document_path'] = \App\Support\PrivateDocuments::store(
+                    $this->rccm_document,
                     "restaurants/{$this->restaurant->id}/documents"
                 );
 
                 // Delete old document if exists
                 if ($this->existingRccmDocument) {
-                    Storage::disk('public')->delete($this->existingRccmDocument);
+                    \App\Support\PrivateDocuments::delete($this->existingRccmDocument);
                 }
                 
                 $this->existingRccmDocument = $data['rccm_document_path'];

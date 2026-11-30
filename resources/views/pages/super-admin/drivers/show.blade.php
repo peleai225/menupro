@@ -170,9 +170,10 @@
                             <span class="ml-1 font-normal normal-case" style="color:var(--sa-fg);">· {{ $driver->cni_number }}</span>
                         @endif
                     </p>
-                    @if($driver->cni_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($driver->cni_photo_path))
-                        <a href="{{ \Illuminate\Support\Facades\Storage::url($driver->cni_photo_path) }}" target="_blank" class="block group">
-                            <img src="{{ \Illuminate\Support\Facades\Storage::url($driver->cni_photo_path) }}"
+                    @php $cniUrl = \App\Support\PrivateDocuments::url($driver->cni_photo_path); @endphp
+                    @if($cniUrl)
+                        <a href="{{ $cniUrl }}" target="_blank" class="block group">
+                            <img src="{{ $cniUrl }}"
                                  alt="CNI {{ $driver->name }}"
                                  class="w-full h-40 object-cover rounded-xl border group-hover:opacity-90 transition-opacity"
                                  style="border-color:var(--sa-border);">
@@ -188,9 +189,10 @@
                 {{-- Permis de conduire --}}
                 <div>
                     <p class="text-xs font-semibold uppercase tracking-wide mb-2" style="color:var(--sa-muted-fg);">Permis de conduire</p>
-                    @if($driver->license_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($driver->license_photo_path))
-                        <a href="{{ \Illuminate\Support\Facades\Storage::url($driver->license_photo_path) }}" target="_blank" class="block group">
-                            <img src="{{ \Illuminate\Support\Facades\Storage::url($driver->license_photo_path) }}"
+                    @php $licenseUrl = \App\Support\PrivateDocuments::url($driver->license_photo_path); @endphp
+                    @if($licenseUrl)
+                        <a href="{{ $licenseUrl }}" target="_blank" class="block group">
+                            <img src="{{ $licenseUrl }}"
                                  alt="Permis {{ $driver->name }}"
                                  class="w-full h-40 object-cover rounded-xl border group-hover:opacity-90 transition-opacity"
                                  style="border-color:var(--sa-border);">

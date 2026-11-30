@@ -249,10 +249,11 @@ class RegisterController extends Controller
             }
 
             if ($request->hasFile('rccm_document')) {
-                $restaurant->rccm_document_path = $this->mediaUploader->upload(
+                // Justificatif privé (App\Support\PrivateDocuments) — plus dans le dossier public
+                $restaurant->rccm_document_path = \App\Support\PrivateDocuments::store(
                     $request->file('rccm_document'),
                     "restaurants/{$restaurant->id}/documents/rccm"
-                    // format dérivé du MIME type réel par MediaUploader — ne pas passer getClientOriginalExtension()
+                    // extension déduite du type réel du fichier (store()), jamais du nom envoyé
                 );
             }
 

@@ -108,8 +108,8 @@ class DeliveryDriverController extends Controller
                 'token'               => Str::random(64),
                 'cni_number'          => $data['cni_number'] ?? null,
                 'photo_path'          => $storeFile($request->file('photo'), 'drivers/photos'),
-                'cni_photo_path'      => $storeFile($request->file('cni_photo'), 'drivers/cni'),
-                'license_photo_path'  => $storeFile($request->file('license_photo'), 'drivers/license'),
+                'cni_photo_path'      => $request->hasFile('cni_photo') ? \App\Support\PrivateDocuments::store($request->file('cni_photo'), 'drivers/cni') : null, // privé
+                'license_photo_path'  => $request->hasFile('license_photo') ? \App\Support\PrivateDocuments::store($request->file('license_photo'), 'drivers/license') : null, // privé
                 'vehicle_photo_path'  => $storeFile($request->file('vehicle_photo'), 'drivers/vehicle'),
                 'verification_status' => $approveNow ? 'approved' : 'pending',
                 'is_active'           => $approveNow,

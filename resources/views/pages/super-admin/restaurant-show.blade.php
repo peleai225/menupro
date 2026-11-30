@@ -243,7 +243,7 @@
                         <p class="mb-2" style="color:var(--sa-muted-fg);">Document RCCM</p>
                         @if($restaurant->rccm_document_path)
                             @php
-                                $documentUrl = Storage::url($restaurant->rccm_document_path);
+                                $documentUrl = \App\Support\PrivateDocuments::url($restaurant->rccm_document_path); // lien signé temporaire (document privé)
                                 $extension = pathinfo($restaurant->rccm_document_path, PATHINFO_EXTENSION);
                                 $isPdf = strtolower($extension) === 'pdf';
                             @endphp

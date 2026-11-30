@@ -46,8 +46,9 @@ class AuthController extends Controller
         $user->save();
 
         $photoPath   = $request->hasFile('photo')         ? $this->storeDriverFile($request->file('photo'),         'drivers/photos')  : null;
-        $cniPath     = $request->hasFile('cni_photo')     ? $this->storeDriverFile($request->file('cni_photo'),     'drivers/cni')     : null;
-        $licensePath = $request->hasFile('license_photo') ? $this->storeDriverFile($request->file('license_photo'), 'drivers/license') : null;
+        // Pièces d'identité : stockage privé (App\Support\PrivateDocuments), jamais dans le dossier public
+        $cniPath     = $request->hasFile('cni_photo')     ? \App\Support\PrivateDocuments::store($request->file('cni_photo'),     'drivers/cni')     : null;
+        $licensePath = $request->hasFile('license_photo') ? \App\Support\PrivateDocuments::store($request->file('license_photo'), 'drivers/license') : null;
         $vehiclePath = $request->hasFile('vehicle_photo') ? $this->storeDriverFile($request->file('vehicle_photo'), 'drivers/vehicle') : null;
 
         DeliveryDriver::create([

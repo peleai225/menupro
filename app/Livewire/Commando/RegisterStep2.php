@@ -73,7 +73,7 @@ class RegisterStep2 extends Component
         $ext = strtolower($this->id_document->getClientOriginalExtension());
 
         if ($ext === 'pdf') {
-            $path = $this->id_document->store($folder, 'public');
+            $path = \App\Support\PrivateDocuments::store($this->id_document, $folder);
         } else {
             $path = $uploader->upload(
                 $this->id_document,

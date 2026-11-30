@@ -151,9 +151,8 @@ class CommandoAgent extends Model
         if (!$this->id_document_path) {
             return null;
         }
-        return Storage::disk('public')->exists($this->id_document_path)
-            ? Storage::disk('public')->url($this->id_document_path)
-            : null;
+        // Pièce d'identité privée : lien signé temporaire (App\Support\PrivateDocuments)
+        return \App\Support\PrivateDocuments::url($this->id_document_path);
     }
 
     public function getBalanceAttribute(): float

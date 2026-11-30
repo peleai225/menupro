@@ -173,6 +173,7 @@ class CommandoAgentController extends Controller
             || $transaction->status !== CommissionTransactionStatus::PENDING) {
             return back()->with('error', 'Demande invalide.');
         }
+        $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $amountCents = $transaction->amount_cents;
         $transaction->update(['status' => CommissionTransactionStatus::REJECTED, 'processed_at' => now()]);
 
