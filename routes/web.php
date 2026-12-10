@@ -527,6 +527,9 @@ Route::prefix('admin')
 
         // Subscriptions Management
         Route::get('abonnements', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'index'])->name('subscriptions.index');
+        // Relances : commerces à appeler (avant {subscription} pour ne pas être capturé)
+        Route::get('abonnements/relances', [\App\Http\Controllers\SuperAdmin\SubscriptionFollowupController::class, 'index'])->name('subscriptions.followups.index');
+        Route::post('abonnements/relances/{restaurant}', [\App\Http\Controllers\SuperAdmin\SubscriptionFollowupController::class, 'store'])->name('subscriptions.followups.store');
         Route::get('abonnements/{subscription}', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'show'])->name('subscriptions.show');
         Route::get('abonnements/export/csv', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'export'])->name('subscriptions.export');
         // Paiement manuel (Wave / Orange Money) : validation ou refus par le super admin
