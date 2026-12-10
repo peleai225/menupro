@@ -29,6 +29,14 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, HasApiTokens;
 
+    /**
+     * E-mail « mot de passe oublié » en français (remplace celui de Laravel, en anglais).
+     */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
+
     protected static function booted(): void
     {
         // Nouveau mot de passe ou compte désactivé : les applications déjà connectées sont

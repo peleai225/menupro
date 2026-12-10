@@ -25,9 +25,9 @@
     </form>
 
     <div class="mt-8 rounded-2xl bg-mp-paper p-5">
-        <p class="font-semibold">Inscrit avec votre numéro WhatsApp ?</p>
-        <p class="mt-1 vt-muted">Recevez plutôt un code sur WhatsApp.</p>
-        <a href="{{ route('password.otp.request') }}" class="vt-link mt-2 inline-flex min-h-11 items-center">Recevoir un code WhatsApp</a>
+        <p class="font-semibold">Plus accès à votre adresse e-mail ?</p>
+        <p class="mt-1 vt-muted">Notre équipe vérifie votre identité et réinitialise votre mot de passe.</p>
+        <a href="{{ route('contact') }}?type=support" class="vt-link mt-2 inline-flex min-h-11 items-center">Contacter l'assistance</a>
     </div>
 
     <p class="mt-6"><a href="{{ route('login') }}" class="vt-link inline-flex min-h-11 items-center">Retour à la connexion</a></p>
